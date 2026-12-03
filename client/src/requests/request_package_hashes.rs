@@ -1,12 +1,13 @@
 use packets::address_parsing::uri_encode;
 use packets::structures::{FileHash, PackageCategory, PackageId};
 
+/// Returns None when the website is down
 pub fn request_package_hashes<P>(
     repo: &str,
     // todo: update to an iterator when this is fixed: "currently, all type parameters are required to be mentioned in the precise captures list"
     package_ids: Vec<&PackageId>,
     progress_callback: P,
-) -> impl Future<Output = Vec<(PackageCategory, PackageId, FileHash)>> + use<P>
+) -> impl Future<Output = Option<Vec<(PackageCategory, PackageId, FileHash)>>> + use<P>
 where
     P: FnMut(usize, usize) + 'static,
 {
@@ -21,7 +22,7 @@ fn request_package_hashes_inner<P>(
     repo: &str,
     package_ids: Vec<String>,
     mut progress_callback: P,
-) -> impl Future<Output = Vec<(PackageCategory, PackageId, FileHash)>> + use<P>
+) -> impl Future<Output = Option<Vec<(PackageCategory, PackageId, FileHash)>>> + use<P>
 where
     P: FnMut(usize, usize) + 'static,
 {
@@ -52,6 +53,7 @@ where
 
         // request hashes
         let mut ids_requested = 0;
+        let mut failed_requests = 0;
 
         for chunk in id_chunk_iter {
             ids_requested += chunk.len();
@@ -61,8 +63,17 @@ where
             let uri = format!("{repo}/api/mods/hashes?id={}", chunk.join(ID_JOIN_STR));
 
             let Some(json) = crate::requests::request_json::<serde_json::Value>(&uri).await else {
+                failed_requests += 1;
+
+                if failed_requests == 3 {
+                    log::warn!("Three consecutive hash requests failed, giving up on updates");
+                    return None;
+                }
+
                 continue;
             };
+
+            failed_requests = 0;
 
             let Some(arr) = json.as_array() else {
                 continue;
@@ -88,6 +99,6 @@ where
             hash_list.extend(transform_iter);
         }
 
-        hash_list
+        Some(hash_list)
     }
 }

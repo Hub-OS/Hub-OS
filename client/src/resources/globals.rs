@@ -672,10 +672,12 @@ impl Globals {
         }
     }
 
+    /// Returns None when the website is down
     pub fn request_latest_hashes<P: FnMut(usize, usize) + 'static>(
         &self,
         progress_callback: P,
-    ) -> impl futures::Future<Output = Vec<(PackageCategory, PackageId, FileHash)>> + use<P> {
+    ) -> impl futures::Future<Output = Option<Vec<(PackageCategory, PackageId, FileHash)>>> + use<P>
+    {
         let package_ids = self
             .packages(PackageNamespace::Local)
             .filter(|info| info.category != PackageCategory::Character)

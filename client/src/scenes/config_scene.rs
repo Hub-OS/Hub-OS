@@ -32,7 +32,7 @@ enum Event {
     ClearCache,
     ViewPackages,
     UpdatePackages,
-    ReceivedLatestHashes(Vec<(PackageCategory, PackageId, FileHash)>),
+    ReceivedLatestHashes(Option<Vec<(PackageCategory, PackageId, FileHash)>>),
     ViewUpdates(Vec<(PackageCategory, PackageId, FileHash)>),
     OpenModsFolder,
     ReorderResources,
@@ -1127,28 +1127,34 @@ impl ConfigScene {
                 Event::ReceivedLatestHashes(results) => {
                     let globals = Globals::from_resources(game_io);
 
-                    let requires_update: Vec<_> = results
-                        .into_iter()
-                        .filter(|(category, id, hash)| {
-                            globals
-                                .package_info(*category, PackageNamespace::Local, id)
-                                .is_some_and(|info| info.hash != *hash)
-                        })
-                        .collect();
+                    if let Some(results) = results {
+                        let requires_update: Vec<_> = results
+                            .into_iter()
+                            .filter(|(category, id, hash)| {
+                                globals
+                                    .package_info(*category, PackageNamespace::Local, id)
+                                    .is_some_and(|info| info.hash != *hash)
+                            })
+                            .collect();
 
-                    if requires_update.is_empty() {
-                        let interface =
-                            TextboxMessage::new(globals.translate("packages-already-up-to-date"));
-                        self.textbox.push_interface(interface);
+                        if requires_update.is_empty() {
+                            let message = globals.translate("packages-already-up-to-date");
+                            let interface = TextboxMessage::new(message);
+                            self.textbox.push_interface(interface);
+                        } else {
+                            let event_sender = self.event_sender.clone();
+                            let interface =
+                                TextboxMessage::new(globals.translate("packages-updates-found"))
+                                    .with_callback(move || {
+                                        event_sender
+                                            .send(Event::ViewUpdates(requires_update))
+                                            .unwrap()
+                                    });
+                            self.textbox.push_interface(interface);
+                        }
                     } else {
-                        let event_sender = self.event_sender.clone();
-                        let interface =
-                            TextboxMessage::new(globals.translate("packages-updates-found"))
-                                .with_callback(move || {
-                                    event_sender
-                                        .send(Event::ViewUpdates(requires_update))
-                                        .unwrap()
-                                });
+                        let message = globals.translate("packages-updates-error");
+                        let interface = TextboxMessage::new(message);
                         self.textbox.push_interface(interface);
                     }
 

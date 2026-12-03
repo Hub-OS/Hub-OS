@@ -213,7 +213,11 @@ impl BootStage2 {
                         game_io
                             .spawn_local_task(async move {
                                 let results = request.await;
-                                let event = Event::ReceivedLatestHashes(results);
+                                let event = if let Some(results) = results {
+                                    Event::ReceivedLatestHashes(results)
+                                } else {
+                                    Event::Done
+                                };
                                 event_sender.send(event).unwrap();
                             })
                             .detach();
