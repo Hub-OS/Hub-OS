@@ -88,6 +88,7 @@ pub struct PackageResponse {
     #[serde_as(deserialize_as = "DefaultOnError")]
     #[serde(default)]
     pub dependencies: PackageResponseDependencies,
+    #[serde(default)]
     pub contains_ai_generated_code: bool,
     pub creator: String,
     #[serde(default, deserialize_with = "deserialize_hash")]
