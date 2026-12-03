@@ -56,6 +56,7 @@ impl Package for TileStatePackage {
             name: self.name.clone(),
             long_name: self.long_name.clone(),
             description: self.description.clone(),
+            contains_ai_generated_code: false,
             creator: Default::default(),
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::TileState,

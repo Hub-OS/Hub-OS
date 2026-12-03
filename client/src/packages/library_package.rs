@@ -50,6 +50,7 @@ impl Package for LibraryPackage {
             long_name: self.long_name.clone(),
             description: self.description.clone(),
             creator: Default::default(),
+            contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: match self.sub_category {
                 LibrarySubCategory::None => PackagePreviewData::Library,

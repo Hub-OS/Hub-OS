@@ -135,6 +135,17 @@ impl PackageScene {
             push_text(&mut children, &listing.description);
         }
 
+        if listing.contains_ai_generated_code {
+            let globals = Globals::from_resources(game_io);
+
+            let sections = ["package-ai-generated-content-disclosure"];
+
+            for section in sections {
+                push_blank(&mut children);
+                push_text(&mut children, &globals.translate(section));
+            }
+        }
+
         if !uploader.is_empty() {
             push_blank(&mut children);
             push_text(&mut children, &format!("Uploader: {uploader}"));

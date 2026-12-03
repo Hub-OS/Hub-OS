@@ -25,6 +25,7 @@ impl Package for CharacterPackage {
             long_name: Default::default(),
             description: Default::default(),
             creator: Default::default(),
+            contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::Unknown,
             dependencies: self.package_info.requirements.clone(),

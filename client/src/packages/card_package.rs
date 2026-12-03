@@ -86,6 +86,7 @@ impl Package for CardPackage {
                 self.description.clone()
             },
             creator: Default::default(),
+            contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::Card {
                 class: self.card_properties.card_class,

@@ -108,6 +108,7 @@ impl Package for AugmentPackage {
                 self.description.clone()
             },
             creator: Default::default(),
+            contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::Augment {
                 slot: self.slot,

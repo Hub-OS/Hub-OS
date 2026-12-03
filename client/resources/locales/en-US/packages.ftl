@@ -42,3 +42,10 @@ package-info-update-success = Download successful.
 package-info-update-unnecessary = Already up to date.
 package-info-delete-success = Package deleted.
 package-info-delete-while-connected-error = Package can't be deleted while connected to a server.
+
+package-ai-generated-content-disclosure =
+  ---
+  AI Generated Content Disclosure
+
+  This mod contains AI generated code.
+  ---

@@ -59,6 +59,7 @@ impl Package for StatusPackage {
             long_name: self.long_name.clone(),
             description: self.description.clone(),
             creator: Default::default(),
+            contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::Status,
             dependencies: self.package_info.requirements.clone(),
