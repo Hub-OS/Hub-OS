@@ -109,7 +109,7 @@ impl GameService for SupportingService {
                 _ => base_resolution,
             };
 
-            if snap_resize && !window.fullscreen() {
+            if snap_resize && !window.fullscreen() && !window.maximized() {
                 if target_size != window.size() {
                     window.request_size(target_size);
                     window.lock_resolution(updated_resolution);
