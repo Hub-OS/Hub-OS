@@ -457,12 +457,8 @@ impl CardSelectUi {
         );
     }
 
-    pub fn draw_special_cursor(&mut self, sprite_queue: &mut SpriteColorQueue) {
-        self.draw_state_at(
-            sprite_queue,
-            "SPECIAL_CURSOR",
-            self.points[UiPoint::SpecialButton] + self.root_offset(),
-        );
+    pub fn draw_special_cursor(&mut self, sprite_queue: &mut SpriteColorQueue, position: Vec2) {
+        self.draw_state_at(sprite_queue, "SPECIAL_CURSOR", position);
     }
 
     pub fn draw_card_button_cursor(

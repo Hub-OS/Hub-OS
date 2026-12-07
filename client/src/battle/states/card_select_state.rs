@@ -357,13 +357,18 @@ impl State for CardSelectState {
         }
 
         let special_button = PlayerOverridables::special_button_for(player);
+        let mut special_button_offset = self.ui.special_button_point();
 
         if let Some(button) = special_button
             && let Some(sprite_tree) = sprite_trees.get_mut(button.sprite_tree_index)
         {
-            let offset = self.ui.special_button_point();
-            sprite_tree.root_mut().set_offset(offset);
+            let sprite = sprite_tree.root_mut();
+            let original_offset = sprite.offset();
+            special_button_offset += original_offset;
+
+            sprite.set_offset(special_button_offset);
             sprite_tree.draw(sprite_queue);
+            sprite_tree.root_mut().set_offset(original_offset);
         }
 
         // drawing selection
@@ -404,7 +409,8 @@ impl State for CardSelectState {
 
                         if i == CardSelectButton::SPECIAL_SLOT {
                             // special slot
-                            self.ui.draw_special_cursor(sprite_queue);
+                            self.ui
+                                .draw_special_cursor(sprite_queue, special_button_offset);
                         } else if let Some(slot_data) = card_buttons.and_then(find_card_button) {
                             // card button
                             let (col, row, _, button) = slot_data;
@@ -449,11 +455,16 @@ impl State for CardSelectState {
                         let index = button.preview_sprite_tree_index;
 
                         if let Some(sprite_tree) = sprite_trees.get_mut(index) {
+                            let sprite = sprite_tree.root_mut();
+                            let original_offset = sprite.offset();
+
                             let mut preview_position = self.ui.preview_point();
                             preview_position.x -= CARD_PREVIEW_SIZE.x * 0.5;
+                            preview_position += original_offset;
 
-                            sprite_tree.root_mut().set_offset(preview_position);
+                            sprite.set_offset(preview_position);
                             sprite_tree.draw(sprite_queue);
+                            sprite_tree.root_mut().set_offset(original_offset);
                         }
                     }
                 }
