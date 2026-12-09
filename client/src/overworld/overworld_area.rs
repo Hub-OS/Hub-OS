@@ -98,13 +98,17 @@ impl OverworldArea {
         let mut sprite = Sprite::new(game_io, texture);
         sprite.set_frame(Rect::new(0.0, 0.0, 48.0, 48.0));
 
-        // default animation state
+        // default direction
+        let mut direction = Direction::Down;
+
         if animator.has_state("IDLE_D") {
             animator.set_state("IDLE_D");
         } else {
             animator.set_state("IDLE_DR");
+            direction = Direction::DownRight;
         }
 
+        animator.set_loop_mode(AnimatorLoopMode::Loop);
         animator.apply(&mut sprite);
 
         entities.spawn((
@@ -117,7 +121,7 @@ impl OverworldArea {
                 radius: 4.0,
                 solid: true,
             },
-            Direction::Down,
+            direction,
             WarpController::default(),
         ))
     }
