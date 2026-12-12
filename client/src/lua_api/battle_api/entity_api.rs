@@ -16,7 +16,7 @@ use crate::lua_api::battle_api::errors::{animator_not_found, get_source_package_
 use crate::lua_api::helpers::{absolute_path, inherit_metatable};
 use crate::packages::{PackageId, PackageNamespace};
 use crate::render::{FrameTime, SpriteNode};
-use crate::resources::Globals;
+use crate::resources::{AssetManager, Globals};
 use crate::saves::Card;
 use crate::structures::{SlotMap, TreeIndex};
 use framework::common::GameIO;
@@ -2400,6 +2400,80 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
 
                 player.card_charge.update_sprite_offset(sprite_tree, offset);
                 (player.attack_charge).update_sprite_offset(sprite_tree, offset);
+            }
+
+            lua.pack_multi(())
+        },
+    );
+
+    lua_api.add_dynamic_function(
+        ENTITY_TABLE,
+        "set_charge_resources",
+        |api_ctx, lua, params| {
+            let (table, texture_path, animation_path): (rollback_mlua::Table, String, String) =
+                lua.unpack_multi(params)?;
+
+            let texture_path = absolute_path(lua, texture_path)?;
+            let animation_path = absolute_path(lua, animation_path)?;
+
+            let id: EntityId = table.raw_get("#id")?;
+
+            let api_ctx = &mut *api_ctx.borrow_mut();
+            let game_io = api_ctx.game_io;
+            let simulation = &mut *api_ctx.simulation;
+            let entities = &mut simulation.entities;
+
+            let (entity, player) = entities
+                .query_one_mut::<(&mut Entity, &mut Player)>(id.into())
+                .map_err(|_| entity_not_found())?;
+
+            if let Some(sprite_tree) = simulation.sprite_trees.get_mut(entity.sprite_tree_index) {
+                let globals = Globals::from_resources(game_io);
+                let assets = &globals.assets;
+
+                player.attack_charge.update_resources(
+                    assets,
+                    sprite_tree,
+                    assets.texture(game_io, &texture_path),
+                    &animation_path,
+                );
+            }
+
+            lua.pack_multi(())
+        },
+    );
+
+    lua_api.add_dynamic_function(
+        ENTITY_TABLE,
+        "set_card_charge_resources",
+        |api_ctx, lua, params| {
+            let (table, texture_path, animation_path): (rollback_mlua::Table, String, String) =
+                lua.unpack_multi(params)?;
+
+            let texture_path = absolute_path(lua, texture_path)?;
+            let animation_path = absolute_path(lua, animation_path)?;
+
+            let id: EntityId = table.raw_get("#id")?;
+
+            let api_ctx = &mut *api_ctx.borrow_mut();
+            let game_io = api_ctx.game_io;
+            let simulation = &mut *api_ctx.simulation;
+            let entities = &mut simulation.entities;
+
+            let (entity, player) = entities
+                .query_one_mut::<(&mut Entity, &mut Player)>(id.into())
+                .map_err(|_| entity_not_found())?;
+
+            if let Some(sprite_tree) = simulation.sprite_trees.get_mut(entity.sprite_tree_index) {
+                let globals = Globals::from_resources(game_io);
+                let assets = &globals.assets;
+
+                player.card_charge.update_resources(
+                    assets,
+                    sprite_tree,
+                    assets.texture(game_io, &texture_path),
+                    &animation_path,
+                );
             }
 
             lua.pack_multi(())

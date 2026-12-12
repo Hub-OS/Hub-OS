@@ -1,7 +1,9 @@
 use crate::bindable::SpriteColorMode;
 use crate::render::{Animator, AnimatorLoopMode, FrameTime, SpriteNode, Tree, TreeIndex};
 use crate::resources::{Globals, LocalAssetManager};
+use framework::graphics::Texture;
 use framework::prelude::{Color, GameIO, Vec2};
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct AttackCharge {
@@ -108,15 +110,44 @@ impl AttackCharge {
     }
 
     pub fn sprite_offset(&self, sprite_tree: &Tree<SpriteNode>) -> Vec2 {
-        sprite_tree[self.sprite_index].offset()
+        if let Some(sprite_node) = sprite_tree.get(self.sprite_index) {
+            sprite_node.offset()
+        } else {
+            Vec2::ZERO
+        }
     }
 
     pub fn update_sprite_offset(&self, sprite_tree: &mut Tree<SpriteNode>, offset: Vec2) {
-        sprite_tree[self.sprite_index].set_offset(offset);
+        if let Some(sprite_node) = sprite_tree.get_mut(self.sprite_index) {
+            sprite_node.set_offset(offset);
+        }
+    }
+
+    pub fn update_resources(
+        &mut self,
+        assets: &LocalAssetManager,
+        sprite_tree: &mut Tree<SpriteNode>,
+        texture: Arc<Texture>,
+        animation_path: &str,
+    ) {
+        let state = self.animator.current_state().map(|s| s.to_string());
+
+        self.animator.load(assets, animation_path);
+
+        if let Some(state) = state {
+            self.animator.set_state(&state);
+            self.animator.set_loop_mode(AnimatorLoopMode::Loop);
+        }
+
+        if let Some(sprite_node) = sprite_tree.get_mut(self.sprite_index) {
+            sprite_node.set_texture_direct(texture);
+        }
     }
 
     pub fn update_sprite(&mut self, sprite_tree: &mut Tree<SpriteNode>) {
-        let sprite_node = sprite_tree.get_mut(self.sprite_index).unwrap();
+        let Some(sprite_node) = sprite_tree.get_mut(self.sprite_index) else {
+            return;
+        };
 
         if self.charging_time < Self::CHARGE_DELAY {
             sprite_node.set_visible(false);
