@@ -106,20 +106,19 @@ impl Animator {
 
                     let mut remaining_line = line[word.len()..].trim_start();
 
-                    let state_name = if remaining_line.starts_with('"') {
-                        let fallback = remaining_line;
+                    let state_name =
+                        if let Some(label) = Self::read_optional_label(&mut remaining_line) {
+                            label
+                        } else if remaining_line
+                            .strip_prefix("state")
+                            .is_some_and(|t| t.trim_start().starts_with("="))
+                        {
+                            let attributes = Animator::read_attributes(remaining_line, i);
 
-                        Self::read_quoted(&mut remaining_line).unwrap_or(fallback)
-                    } else if remaining_line
-                        .strip_prefix("state")
-                        .is_some_and(|t| t.trim_start().starts_with("="))
-                    {
-                        let attributes = Animator::read_attributes(remaining_line, i);
-
-                        attributes.get("state").copied().unwrap_or_default()
-                    } else {
-                        remaining_line
-                    };
+                            attributes.get("state").copied().unwrap_or_default()
+                        } else {
+                            remaining_line
+                        };
 
                     let frame_list = FrameList::default();
 
@@ -195,9 +194,7 @@ impl Animator {
                         let mut remaining_line = line[word.len()..].trim_start();
                         let mut label = "";
 
-                        if remaining_line.starts_with('"')
-                            && let Some(value) = Self::read_quoted(&mut remaining_line)
-                        {
+                        if let Some(value) = Self::read_optional_label(&mut remaining_line) {
                             label = value;
                         }
 
@@ -309,10 +306,38 @@ impl Animator {
         attributes
     }
 
+    fn read_optional_label<'a>(view: &mut &'a str) -> Option<&'a str> {
+        if matches!(view.chars().next(), Some('"')) {
+            return Self::read_quoted(view);
+        }
+
+        let work_view = view.trim_start();
+
+        let Some(interesting_index) = work_view.find(['=', ' ']) else {
+            // nothing else on this line, read it as a label
+            *view = "";
+            return Some(work_view.trim_end());
+        };
+
+        let next_non_whitespace_char = work_view
+            .chars()
+            .skip(interesting_index)
+            .find(|&c| c != ' ');
+
+        if next_non_whitespace_char == Some('=') {
+            return None;
+        }
+
+        *view = &work_view[interesting_index..];
+
+        Some(&work_view[..interesting_index])
+    }
+
     fn read_quoted<'a>(view: &mut &'a str) -> Option<&'a str> {
         // skip past first quote
         *view = &view[1..];
 
+        // boomsheets doesn't support escape characters?
         let quote_index = view.find('"')?;
 
         // read value
@@ -707,17 +732,20 @@ mod test {
     use super::*;
 
     const ANIMATION_STR: &str = r#"
-        animation state="a"
+        # contains intentional whitespace
+
+        animation state="a" 
 
         animation state="B"
         frame originx="64"
         point label="P1"
 
-        animation "C"
+        animation "C" 
         blank
-        point "P2"
+        point "P2"   
+        point P3  
 
-        anim D
+        anim D 
     "#;
 
     #[test]
@@ -756,6 +784,6 @@ mod test {
             .map(|s| s.as_str())
             .collect::<Vec<_>>();
 
-        assert_eq!(point_labels, ["P1", "P2"]);
+        assert_eq!(point_labels, ["P1", "P2", "P3"]);
     }
 }
