@@ -2260,6 +2260,7 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
             .map_err(|_| entity_not_found())?;
 
         let v = match value {
+            rollback_mlua::Value::Boolean(v) => v.into(),
             rollback_mlua::Value::Integer(v) => v.into(),
             rollback_mlua::Value::Number(v) => v.into(),
             rollback_mlua::Value::String(v) => v.to_str()?.to_string().into(),
@@ -2326,6 +2327,7 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
             };
 
             match value {
+                MemoryCell::Boolean(v) => lua.pack_multi(*v),
                 MemoryCell::Integer(v) => lua.pack_multi(*v),
                 MemoryCell::Float(v) => lua.pack_multi(*v),
                 MemoryCell::String(v) => lua.pack_multi(lua.create_string(v)?),

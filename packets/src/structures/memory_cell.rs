@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 pub enum MemoryCell {
+    Boolean(bool),
     Integer(i64),
     Float(f64),
     String(String),
@@ -12,10 +13,17 @@ impl Eq for MemoryCell {}
 impl std::fmt::Debug for MemoryCell {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Boolean(v) => write!(f, "{v}"),
             Self::Integer(v) => write!(f, "{v}"),
             Self::Float(v) => write!(f, "{v}"),
             Self::String(v) => write!(f, "{v}"),
         }
+    }
+}
+
+impl From<bool> for MemoryCell {
+    fn from(value: bool) -> Self {
+        Self::Boolean(value)
     }
 }
 

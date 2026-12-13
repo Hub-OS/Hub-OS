@@ -96,7 +96,9 @@ pub fn server_communication_closed() -> rollback_mlua::Error {
 }
 
 pub fn invalid_memory_value() -> rollback_mlua::Error {
-    rollback_mlua::Error::RuntimeError(String::from("entity can only remember numbers and strings"))
+    rollback_mlua::Error::RuntimeError(String::from(
+        "this function can only store booleans, numbers, and strings",
+    ))
 }
 
 pub fn unmarked_dependency(package_id: &PackageId) -> rollback_mlua::Error {
