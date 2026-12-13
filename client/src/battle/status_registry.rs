@@ -249,9 +249,8 @@ impl StatusRegistry {
     }
 
     pub fn duration_for(&self, flag: HitFlags, level: usize) -> FrameTime {
-        self.registered_list()
-            .iter()
-            .find(|status| status.flag == flag)
+        flag.checked_ilog2()
+            .and_then(|i| self.registered_list().get(i as usize))
             .map(|status| status.duration_for(level))
             .unwrap_or(1)
     }
@@ -283,5 +282,18 @@ impl StatusRegistry {
 
     pub fn ailment_flags(&self) -> HitFlags {
         self.ailment_flags
+    }
+
+    pub fn icon_path_for<'a>(&self, game_io: &'a GameIO, flag: HitFlags) -> Option<&'a str> {
+        let index = flag.checked_ilog2()?;
+        let status = self.list.get(index as usize)?;
+
+        let globals = Globals::from_resources(game_io);
+
+        let package = globals
+            .status_packages
+            .package_or_fallback(status.namespace, &status.package_id)?;
+
+        package.icon_texture_path.as_deref()
     }
 }

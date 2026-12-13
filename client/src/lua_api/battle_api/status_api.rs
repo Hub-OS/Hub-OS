@@ -2,6 +2,7 @@ use super::errors::entity_not_found;
 use super::{
     BattleLuaApi, DELETE_FN, HIT_FLAG_TABLE, HIT_HELPER_TABLE, STATUS_TABLE, create_entity_table,
 };
+use crate::ResourcePaths;
 use crate::battle::{BattleCallback, Living};
 use crate::bindable::{EntityId, HitFlag, HitFlags};
 use crate::lua_api::helpers::inherit_metatable;
@@ -199,6 +200,19 @@ pub fn inject_hit_flag_api(lua_api: &mut BattleLuaApi) {
         let status_registry = &api_ctx.resources.status_registry;
 
         lua.pack_multi(status_registry.ailment_flags())
+    });
+
+    lua_api.add_dynamic_function(HIT_HELPER_TABLE, "icon_texture", |api_ctx, lua, params| {
+        let flag: HitFlags = lua.unpack_multi(params)?;
+
+        let api_ctx = api_ctx.borrow();
+        let status_registry = &api_ctx.resources.status_registry;
+
+        let icon_path = status_registry
+            .icon_path_for(api_ctx.game_io, flag)
+            .unwrap_or(ResourcePaths::BLANK);
+
+        lua.pack_multi(icon_path)
     });
 }
 
