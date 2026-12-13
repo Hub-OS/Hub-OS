@@ -1,16 +1,16 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
-pub enum MemoryCell {
+pub enum MemoryCell<S> {
     Boolean(bool),
     Integer(i64),
     Float(f64),
-    String(String),
+    String(S),
 }
 
-impl Eq for MemoryCell {}
+impl<S: PartialEq> Eq for MemoryCell<S> {}
 
-impl std::fmt::Debug for MemoryCell {
+impl<S: std::fmt::Display> std::fmt::Debug for MemoryCell<S> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Boolean(v) => write!(f, "{v}"),
@@ -21,32 +21,32 @@ impl std::fmt::Debug for MemoryCell {
     }
 }
 
-impl From<bool> for MemoryCell {
+impl<S> From<bool> for MemoryCell<S> {
     fn from(value: bool) -> Self {
         Self::Boolean(value)
     }
 }
 
-impl From<i64> for MemoryCell {
+impl<S> From<i64> for MemoryCell<S> {
     fn from(value: i64) -> Self {
         Self::Integer(value)
     }
 }
 
-impl From<f64> for MemoryCell {
+impl<S> From<f64> for MemoryCell<S> {
     fn from(value: f64) -> Self {
         Self::Float(value)
     }
 }
 
-impl From<String> for MemoryCell {
+impl<S: From<String>> From<String> for MemoryCell<S> {
     fn from(value: String) -> Self {
-        Self::String(value)
+        Self::String(value.into())
     }
 }
 
-impl From<&str> for MemoryCell {
-    fn from(value: &str) -> Self {
-        Self::String(value.to_string())
+impl<'a, S: From<&'a str>> From<&'a str> for MemoryCell<S> {
+    fn from(value: &'a str) -> Self {
+        Self::String(value.into())
     }
 }

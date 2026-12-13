@@ -32,7 +32,7 @@ pub struct GlobalSave {
     pub character_decks: HashMap<PackageId, Uuid>,
     pub installed_blocks: HashMap<PackageId, Vec<InstalledBlock>>,
     pub installed_drive_parts: HashMap<PackageId, Vec<InstalledSwitchDrive>>,
-    pub memories: HashMap<PackageId, HashMap<String, MemoryCell>>,
+    pub memories: HashMap<PackageId, HashMap<String, MemoryCell<String>>>,
     pub resource_package_order: Vec<(PackageId, bool)>,
     #[serde(default = "GlobalSave::current_time")]
     pub resource_order_time: u64,
@@ -392,7 +392,7 @@ impl GlobalSave {
     pub fn update_memories(
         &mut self,
         package_id: &PackageId,
-        memories: Option<HashMap<String, MemoryCell>>,
+        memories: Option<HashMap<String, MemoryCell<String>>>,
     ) {
         if let Some(memories) = memories.filter(|m| !m.is_empty()) {
             match self.memories.entry(package_id.clone()) {

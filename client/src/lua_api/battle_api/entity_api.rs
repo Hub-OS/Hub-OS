@@ -2259,21 +2259,20 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
             .query_one_mut::<&mut Player>(id.into())
             .map_err(|_| entity_not_found())?;
 
-        if value.is_nil() {
-            if let Some(memories) = simulation.memories.get_mut(&player.index) {
-                memories.update(|memories| {
-                    memories.remove(&key);
-                });
-            }
-
-            return lua.pack_multi(());
-        }
-
         let v = match value {
             rollback_mlua::Value::Boolean(v) => v.into(),
             rollback_mlua::Value::Integer(v) => v.into(),
             rollback_mlua::Value::Number(v) => v.into(),
             rollback_mlua::Value::String(v) => v.to_str()?.to_string().into(),
+            rollback_mlua::Value::Nil => {
+                if let Some(memories) = simulation.memories.get_mut(&player.index) {
+                    memories.update(|memories| {
+                        memories.remove(&key);
+                    });
+                }
+
+                return lua.pack_multi(());
+            }
             _ => return Err(invalid_memory_value()),
         };
 

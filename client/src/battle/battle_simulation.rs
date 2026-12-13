@@ -13,7 +13,7 @@ use crate::scenes::BattleEvent;
 use crate::structures::{DenseSlotMap, SlotMap};
 use framework::prelude::*;
 use packets::NetplaySignal;
-use packets::structures::BattleStatistics;
+use packets::structures::{BattleStatistics, MemoryCell};
 use rand::SeedableRng;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -44,6 +44,7 @@ pub struct BattleSimulation {
     pub local_rng: SimulationRng,
     pub inputs: Vec<PlayerInput>,
     pub memories: HashMap<usize, EntityMemories>,
+    pub shared_data: HashMap<Rc<[u8]>, MemoryCell<Rc<[u8]>>>,
     pub time: FrameTime,
     pub battle_time: FrameTime,
     pub camera: Camera,
@@ -98,6 +99,7 @@ impl BattleSimulation {
             battle_time: 0,
             inputs: vec![PlayerInput::new(); meta.player_count],
             memories: Default::default(),
+            shared_data: Default::default(),
             camera,
             background: meta.background.clone(),
             turn_gauge: TurnGauge::new(game_io),
@@ -178,6 +180,7 @@ impl BattleSimulation {
             statistics: self.statistics.clone(),
             inputs: self.inputs.clone(),
             memories: self.memories.clone(),
+            shared_data: self.shared_data.clone(),
             rng: self.rng.clone(),
             local_rng: self.local_rng.clone(),
             time: self.time,

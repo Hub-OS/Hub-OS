@@ -66,7 +66,7 @@ pub enum NetplayPacketData {
         recipes: Vec<PackageId>,
         blocks: Vec<InstalledBlock>,
         drives: Vec<InstalledSwitchDrive>,
-        memories: HashMap<String, MemoryCell>,
+        memories: HashMap<String, MemoryCell<String>>,
         input_delay: usize,
     },
     PackageList {

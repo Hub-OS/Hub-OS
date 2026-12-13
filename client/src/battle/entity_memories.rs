@@ -3,9 +3,10 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-pub type EntityMemories = FrameCell<HashMap<String, MemoryCell>>;
+pub type EntityMemories = FrameCell<HashMap<String, MemoryCell<String>>>;
 
 /// Allows for mutability within a single frame
+///
 /// Shares data between frames when no writes occur
 pub struct FrameCell<T> {
     mutable: Cell<bool>,

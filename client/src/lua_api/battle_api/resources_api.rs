@@ -1,6 +1,9 @@
+use packets::structures::MemoryCell;
+
 use super::{BattleLuaApi, ENTITY_TABLE, GAME_FOLDER_REGISTRY_KEY, RESOURCES_TABLE};
 use crate::battle::Player;
 use crate::bindable::{AudioBehavior, EntityId, InputQuery, LuaColor};
+use crate::lua_api::battle_api::errors::invalid_memory_value;
 use crate::lua_api::helpers::absolute_path;
 use crate::resources::{AssetManager, Globals};
 use crate::transitions::flash_color;
@@ -183,5 +186,49 @@ pub fn inject_engine_api(lua_api: &mut BattleLuaApi) {
         let namespace = vm.preferred_namespace();
 
         lua.pack_multi(namespace)
+    });
+
+    lua_api.add_dynamic_function(RESOURCES_TABLE, "get", |api_ctx, lua, params| {
+        let key: rollback_mlua::String = lua.unpack_multi(params)?;
+
+        let api_ctx = api_ctx.borrow();
+
+        let key = key.as_bytes();
+        let Some(value) = api_ctx.simulation.shared_data.get(key) else {
+            return lua.pack_multi(());
+        };
+
+        match value {
+            MemoryCell::Boolean(v) => lua.pack_multi(*v),
+            MemoryCell::Integer(v) => lua.pack_multi(*v),
+            MemoryCell::Float(v) => lua.pack_multi(*v),
+            MemoryCell::String(v) => lua.pack_multi(lua.create_string(v)?),
+        }
+    });
+
+    lua_api.add_dynamic_function(RESOURCES_TABLE, "set", |api_ctx, lua, params| {
+        let (key, value): (rollback_mlua::String, rollback_mlua::Value) =
+            lua.unpack_multi(params)?;
+
+        let key = key.as_bytes();
+
+        let mut api_ctx = api_ctx.borrow_mut();
+
+        let v = match value {
+            rollback_mlua::Value::Boolean(v) => v.into(),
+            rollback_mlua::Value::Integer(v) => v.into(),
+            rollback_mlua::Value::Number(v) => v.into(),
+            rollback_mlua::Value::String(v) => MemoryCell::String(v.as_bytes().into()),
+            rollback_mlua::Value::Nil => {
+                api_ctx.simulation.shared_data.remove(key);
+
+                return lua.pack_multi(());
+            }
+            _ => return Err(invalid_memory_value()),
+        };
+
+        api_ctx.simulation.shared_data.insert(key.into(), v);
+
+        lua.pack_multi(())
     });
 }

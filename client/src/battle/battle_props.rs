@@ -24,7 +24,7 @@ pub struct PlayerSetup {
     pub recipes: Vec<PackageId>,
     pub blocks: Vec<InstalledBlock>,
     pub drives: Vec<InstalledSwitchDrive>,
-    pub memories: HashMap<String, MemoryCell>,
+    pub memories: HashMap<String, MemoryCell<String>>,
     #[serde(default)]
     pub nickname: String,
     pub index: usize,
