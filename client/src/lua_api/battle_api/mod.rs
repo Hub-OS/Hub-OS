@@ -171,3 +171,4 @@ const TILE_CACHE_REGISTRY_KEY: &str = "tiles";
 pub const GAME_FOLDER_REGISTRY_KEY: &str = "game_folder";
 pub const LOADED_REGISTRY_KEY: &str = "loaded";
 pub const MODULES_REGISTRY_KEY: &str = "modules";
+pub const LISTENERS_REGISTRY_KEY: &str = "listeners";

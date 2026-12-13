@@ -1,12 +1,12 @@
-use packets::structures::MemoryCell;
-
 use super::{BattleLuaApi, ENTITY_TABLE, GAME_FOLDER_REGISTRY_KEY, RESOURCES_TABLE};
-use crate::battle::Player;
+use crate::battle::{BattleCallback, Player};
 use crate::bindable::{AudioBehavior, EntityId, InputQuery, LuaColor};
+use crate::lua_api::LISTENERS_REGISTRY_KEY;
 use crate::lua_api::battle_api::errors::invalid_memory_value;
 use crate::lua_api::helpers::absolute_path;
 use crate::resources::{AssetManager, Globals};
 use crate::transitions::flash_color;
+use packets::structures::MemoryCell;
 
 pub fn inject_engine_api(lua_api: &mut BattleLuaApi) {
     lua_api.add_dynamic_function(RESOURCES_TABLE, "load_texture", |api_ctx, lua, params| {
@@ -228,6 +228,91 @@ pub fn inject_engine_api(lua_api: &mut BattleLuaApi) {
         };
 
         api_ctx.simulation.shared_data.insert(key.into(), v);
+
+        lua.pack_multi(())
+    });
+
+    lua_api.add_dynamic_function(RESOURCES_TABLE, "listen", |api_ctx, lua, params| {
+        let (event, function): (rollback_mlua::String, rollback_mlua::Function) =
+            lua.unpack_multi(params)?;
+
+        let mut api_ctx = api_ctx.borrow_mut();
+        let vm_index = api_ctx.vm_index;
+        let simulation = &mut *api_ctx.simulation;
+
+        // store callback in engine
+        let key = event.as_bytes();
+        let callback = BattleCallback::new_lua_callback(lua, vm_index, function.clone())?;
+
+        let listeners = simulation.listeners.entry(key.into()).or_default();
+
+        let remove_key = listeners.insert(callback);
+
+        // ensure the listeners table exists so we can store the remove key
+        let table = if let Ok(table) =
+            lua.named_registry_value::<rollback_mlua::Table>(LISTENERS_REGISTRY_KEY)
+        {
+            table
+        } else {
+            let table = lua.create_table()?;
+            lua.set_named_registry_value(LISTENERS_REGISTRY_KEY, table.clone())?;
+            table
+        };
+
+        // store the remove key so we can unset this later
+        table.set(function, remove_key)?;
+
+        lua.pack_multi(())
+    });
+
+    lua_api.add_dynamic_function(
+        RESOURCES_TABLE,
+        "remove_listener",
+        |api_ctx, lua, params| {
+            let (event, function): (rollback_mlua::String, rollback_mlua::Function) =
+                lua.unpack_multi(params)?;
+
+            // get the remove key
+            let table: rollback_mlua::Table = lua.named_registry_value(LISTENERS_REGISTRY_KEY)?;
+            let remove_key = table.raw_get(function.clone())?;
+
+            // get listeners for this event
+            let mut api_ctx = api_ctx.borrow_mut();
+            let simulation = &mut *api_ctx.simulation;
+
+            let key = event.as_bytes();
+            let Some(listeners) = simulation.listeners.get_mut(key) else {
+                return lua.pack_multi(());
+            };
+
+            // remove listener
+            listeners.remove(remove_key);
+
+            // remove from table to free memory
+            table.raw_remove(function)?;
+
+            lua.pack_multi(())
+        },
+    );
+
+    lua_api.add_dynamic_function(RESOURCES_TABLE, "notify", |api_ctx, lua, params| {
+        let event: rollback_mlua::String = lua.unpack_multi(params)?;
+
+        let mut api_ctx = api_ctx.borrow_mut();
+        let game_io = api_ctx.game_io;
+        let resources = api_ctx.resources;
+        let simulation = &mut *api_ctx.simulation;
+
+        let key = event.as_bytes();
+        let Some(listeners) = simulation.listeners.get(key) else {
+            return lua.pack_multi(());
+        };
+
+        simulation
+            .pending_callbacks
+            .extend(listeners.values().cloned());
+
+        simulation.call_pending_callbacks(game_io, resources);
 
         lua.pack_multi(())
     });
