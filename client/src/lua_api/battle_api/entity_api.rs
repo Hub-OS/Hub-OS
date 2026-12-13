@@ -2900,6 +2900,24 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
         },
     );
 
+    lua_api.add_dynamic_function(ENTITY_TABLE, "deactivate_form", |api_ctx, lua, params| {
+        let table: rollback_mlua::Table = lua.unpack_multi(params)?;
+
+        let id: EntityId = table.raw_get("#id")?;
+
+        let api_ctx = &mut *api_ctx.borrow_mut();
+        let simulation = &mut api_ctx.simulation;
+        let entities = &mut simulation.entities;
+
+        if let Ok(player) = entities.query_one_mut::<&mut Player>(id.into())
+            && let Some(index) = player.active_form
+        {
+            PlayerForm::deactivate(simulation, id, index);
+        }
+
+        lua.pack_multi(())
+    });
+
     lua_api.add_dynamic_function(ENTITY_TABLE, "get_augment", |api_ctx, lua, params| {
         let (table, augment_id): (rollback_mlua::Table, rollback_mlua::String) =
             lua.unpack_multi(params)?;
