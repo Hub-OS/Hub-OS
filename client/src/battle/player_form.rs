@@ -55,7 +55,10 @@ impl PlayerForm {
             return;
         };
 
-        let form = &mut player.forms[form_index];
+        let Some(form) = player.forms.get_mut(form_index) else {
+            return;
+        };
+
         form.deactivated = true;
         form.activated = true;
 
