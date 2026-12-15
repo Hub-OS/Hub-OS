@@ -281,39 +281,61 @@ impl NetplayInitScene {
                 self.last_fallback_instant = game_io.frame_start_instant();
             }
 
-            if matches!(self.stage, ConnectionStage::FlushingFallback) {
-                // ignore packets until we get a hello to flush old data
+            if self.stage == ConnectionStage::FlushingFallback {
+                // init relay connection,
+                // flush packets every tick until we get a hello
                 let hello = NetplayPacketData::Hello {
                     battle_id: self.battle_id,
                 };
 
-                while let Ok(packet) = receiver.try_recv() {
-                    if packet.data == hello {
-                        self.stage.advance();
-                        break;
+                let found_start = receiver.try_iter().any(|packet| packet.data == hello);
+
+                if found_start {
+                    // success
+                    self.stage.advance();
+                } else if game_io.frame_start_instant() - self.last_fallback_instant > MAX_SILENCE {
+                    // timed out,
+                    // try disconnecting from everyone
+                    log::error!("Fallback silent, proceeding without peers");
+
+                    for connection in &mut self.player_connections {
+                        if connection.player_setup.connected {
+                            connection.player_setup.connected = false;
+                            players_disconnected.insert(connection.player_setup.index);
+                        }
                     }
+
+                    // refresh the connection
+                    self.last_fallback_instant = game_io.frame_start_instant();
+
+                    // advance stage
+                    self.stage.advance();
+
+                    // drop the fallback receiver to avoid reading ahead to a new battle
+                    self.fallback_sender_receiver.take();
                 }
             } else {
+                // regular flow
                 let receiver = receiver.clone();
                 self.process_connection_packets(game_io, receiver);
-            }
 
-            if game_io.frame_start_instant() - self.last_fallback_instant > MAX_SILENCE {
-                // remote must've disconnected in some edge case, such as leaving before connection even starts
-                log::error!("Relayed connection silent");
-                self.stage = ConnectionStage::Failed;
-                return;
-            }
-
-            // detect connection loss with other clients
-            for connection in &mut self.player_connections {
-                if connection.checkpoints.ready || !connection.player_setup.connected {
-                    continue;
+                if game_io.frame_start_instant() - self.last_fallback_instant > MAX_SILENCE {
+                    // remote must've disconnected in some edge case, avoid getting locked in here
+                    log::error!("Relayed connection silent");
+                    self.stage = ConnectionStage::Failed;
+                    return;
                 }
 
-                if game_io.frame_start_instant() - connection.last_message > MAX_SILENCE {
-                    connection.player_setup.connected = false;
-                    players_disconnected.insert(connection.player_setup.index);
+                // detect connection loss with other clients
+                for connection in &mut self.player_connections {
+                    if connection.checkpoints.ready || !connection.player_setup.connected {
+                        continue;
+                    }
+
+                    if game_io.frame_start_instant() - connection.last_message > MAX_SILENCE {
+                        connection.player_setup.connected = false;
+                        players_disconnected.insert(connection.player_setup.index);
+                    }
                 }
             }
         } else {
