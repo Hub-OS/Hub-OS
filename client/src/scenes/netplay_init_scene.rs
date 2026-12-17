@@ -1116,9 +1116,10 @@ impl Scene for NetplayInitScene {
         self.handle_stage(game_io);
 
         if self.stage != prev_stage {
-            self.broadcast(NetplayPacketData::Status {
-                status: format!("{:?}", self.stage),
-            });
+            println!("Advancing to stage: {:?}", self.stage);
+
+            let status = format!("{:?}", self.stage);
+            self.broadcast(NetplayPacketData::Status { status });
         }
     }
 
