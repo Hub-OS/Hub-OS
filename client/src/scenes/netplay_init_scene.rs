@@ -116,8 +116,26 @@ impl NetplayInitScene {
         let player_setup = &mut battle_props.meta.player_setups[0];
         player_setup.index = local_index;
 
+        // log indices for deciphering logs
         log::debug!("Assigned player index {local_index}");
 
+        let mut peers_string = String::new();
+
+        for p in &remote_players {
+            use std::fmt::Write;
+
+            // starting with \n instead of using writeln
+            // to avoid an extra newline when passing to ::debug!() later on
+            let _ = write!(&mut peers_string, "\n{} {}", p.index, p.nickname);
+        }
+
+        if peers_string.is_empty() {
+            log::debug!("0 peers")
+        } else {
+            log::debug!("{} peer(s):{peers_string}", remote_players.len());
+        }
+
+        // start connecting
         let globals = Globals::from_resources(game_io);
         let network = &globals.network;
 
