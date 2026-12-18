@@ -81,7 +81,7 @@ impl TextboxQuiz {
 
         let old_selection = self.selection;
 
-        for _ in 0..2 {
+        for _ in 0..3 {
             if self.input_tracker.pulsed(Input::Up) {
                 if self.selection == 0 {
                     self.selection = 2;
