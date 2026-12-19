@@ -368,10 +368,15 @@ impl NetplayInitScene {
                     continue;
                 };
 
-                if connection.player_setup.connected && receiver.is_disconnected() {
-                    connection.player_setup.connected = false;
-                    players_disconnected.insert(connection.player_setup.index);
-                    continue;
+                if connection.player_setup.connected {
+                    let lost_connection = receiver.is_disconnected()
+                        || game_io.frame_start_instant() - connection.last_message > MAX_SILENCE;
+
+                    if lost_connection {
+                        connection.player_setup.connected = false;
+                        players_disconnected.insert(connection.player_setup.index);
+                        continue;
+                    }
                 }
 
                 let receiver = receiver.clone();
