@@ -1,5 +1,5 @@
 use super::errors::{animator_not_found, sprite_not_found};
-use super::{BattleLuaApi, ANIMATION_TABLE};
+use super::{ANIMATION_TABLE, BattleLuaApi};
 use crate::battle::{BattleAnimator, BattleCallback, DerivedAnimationFrame};
 use crate::bindable::{GenerationalIndex, LuaVector};
 use crate::lua_api::helpers::{absolute_path, inherit_metatable};
@@ -102,6 +102,12 @@ pub fn inject_animation_api(lua_api: &mut BattleLuaApi) {
     setter(lua_api, "resume", |animator, lua, _: ()| {
         animator.enable();
         lua.pack_multi(())
+    });
+
+    getter(lua_api, "duration", |animator, lua, _: ()| {
+        let frames = animator.animator().current_frame_list();
+        let duration = frames.map(|f| f.duration()).unwrap_or_default();
+        lua.pack_multi(duration)
     });
 
     getter(lua_api, "completed", |animator, lua, _: ()| {

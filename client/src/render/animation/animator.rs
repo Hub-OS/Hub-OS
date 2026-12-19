@@ -462,7 +462,7 @@ impl Animator {
         }
     }
 
-    fn current_frame_list(&self) -> Option<&FrameList> {
+    pub fn current_frame_list(&self) -> Option<&FrameList> {
         let state = self.current_state.as_ref()?;
         self.states.get(state)
     }
