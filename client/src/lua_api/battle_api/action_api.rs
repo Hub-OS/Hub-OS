@@ -494,7 +494,7 @@ fn inject_step_api(lua_api: &mut BattleLuaApi) {
 
 pub fn inject_attachment_api(lua_api: &mut BattleLuaApi) {
     lua_api.add_dynamic_function(ACTION_TABLE, "create_attachment", |api_ctx, lua, params| {
-        let (action_table, point_name): (rollback_mlua::Table, String) =
+        let (action_table, point_name): (rollback_mlua::Table, Option<String>) =
             lua.unpack_multi(params)?;
 
         let action_id: GenerationalIndex = action_table.raw_get("#id")?;
@@ -528,7 +528,7 @@ pub fn inject_attachment_api(lua_api: &mut BattleLuaApi) {
         ATTACHMENT_TABLE,
         "create_attachment",
         |api_ctx, lua, params| {
-            let (parent_table, point_name): (rollback_mlua::Table, String) =
+            let (parent_table, point_name): (rollback_mlua::Table, Option<String>) =
                 lua.unpack_multi(params)?;
 
             let action_id: GenerationalIndex = parent_table.raw_get("#id")?;
@@ -578,7 +578,7 @@ fn shared_attachment_constructor<'lua>(
     api_ctx: &mut BattleScriptContext,
     lua: &'lua rollback_mlua::Lua,
     action_id: GenerationalIndex,
-    point_name: String,
+    point_name: Option<String>,
     parent_index: Option<GenerationalIndex>,
 ) -> rollback_mlua::Result<rollback_mlua::Table<'lua>> {
     let simulation = &mut api_ctx.simulation;
