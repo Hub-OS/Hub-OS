@@ -37,6 +37,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
         "credits-testers",
         &[
             "Astrayisso",
+            "Clevercat555",
             "CosmicPixel",
             "DeltaFiend",
             "Entropy",
@@ -47,7 +48,9 @@ const SECTIONS: &[(&str, &[&str])] = &[
             "kiwami",
             "Kyqurikan",
             "Lizz",
+            "Nova ZXA",
             "PlayerZero",
+            "Professor Ztar",
             "Region Locking",
             "Sefaia",
             "TeeJay",
