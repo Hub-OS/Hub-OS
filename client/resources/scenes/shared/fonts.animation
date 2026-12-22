@@ -1283,283 +1283,283 @@ animation state="MENU_TITLE_U+042F"
 frame x="118" y="332" w="7" h="7" originx="7" flipx="1"
 
 animation state="MICRO_U+0041"
-frame x="155" y="390" w="3" h="5"
+frame x="192" y="390" w="3" h="5"
 
 animation state="MICRO_U+0042"
-frame x="160" y="390" w="3" h="5"
+frame x="197" y="390" w="3" h="5"
 
 animation state="MICRO_U+0043"
-frame x="165" y="390" w="3" h="5"
+frame x="202" y="390" w="3" h="5"
 
 animation state="MICRO_U+0044"
-frame x="170" y="390" w="3" h="5"
+frame x="207" y="390" w="3" h="5"
 
 animation state="MICRO_U+0045"
-frame x="175" y="390" w="3" h="5"
+frame x="212" y="390" w="3" h="5"
 
 animation state="MICRO_U+0046"
-frame x="180" y="390" w="3" h="5"
+frame x="217" y="390" w="3" h="5"
 
 animation state="MICRO_U+0047"
-frame x="185" y="390" w="3" h="5"
+frame x="222" y="390" w="3" h="5"
 
 animation state="MICRO_U+0048"
-frame x="190" y="390" w="3" h="5"
+frame x="227" y="390" w="3" h="5"
 
 animation state="MICRO_U+0049"
 frame x="407" y="248" w="1" h="5"
 
 animation state="MICRO_U+004A"
-frame x="195" y="390" w="3" h="5"
+frame x="232" y="390" w="3" h="5"
 
 animation state="MICRO_U+004B"
-frame x="200" y="390" w="3" h="5"
+frame x="237" y="390" w="3" h="5"
 
 animation state="MICRO_U+004C"
-frame x="205" y="390" w="3" h="5"
+frame x="242" y="390" w="3" h="5"
 
 animation state="MICRO_U+004D"
 frame x="326" y="313" w="5" h="5"
 
 animation state="MICRO_U+004E"
-frame x="210" y="390" w="3" h="5"
+frame x="247" y="390" w="3" h="5"
 
 animation state="MICRO_U+004F"
-frame x="215" y="390" w="3" h="5"
+frame x="252" y="390" w="3" h="5"
 
 animation state="MICRO_U+0050"
-frame x="220" y="390" w="3" h="5"
+frame x="257" y="390" w="3" h="5"
 
 animation state="MICRO_U+0051"
-frame x="225" y="390" w="3" h="5"
+frame x="262" y="390" w="3" h="5"
 
 animation state="MICRO_U+0052"
-frame x="230" y="390" w="3" h="5"
+frame x="267" y="390" w="3" h="5"
 
 animation state="MICRO_U+0053"
-frame x="235" y="390" w="3" h="5"
+frame x="272" y="390" w="3" h="5"
 
 animation state="MICRO_U+0054"
-frame x="240" y="390" w="3" h="5"
+frame x="277" y="390" w="3" h="5"
 
 animation state="MICRO_U+0055"
-frame x="245" y="390" w="3" h="5"
+frame x="282" y="390" w="3" h="5"
 
 animation state="MICRO_U+0056"
-frame x="250" y="390" w="3" h="5"
+frame x="287" y="390" w="3" h="5"
 
 animation state="MICRO_U+0057"
 frame x="318" y="301" w="5" h="5"
 
 animation state="MICRO_U+0058"
-frame x="255" y="390" w="3" h="5"
+frame x="292" y="390" w="3" h="5"
 
 animation state="MICRO_U+0059"
-frame x="260" y="390" w="3" h="5"
+frame x="297" y="390" w="3" h="5"
 
 animation state="MICRO_U+005A"
-frame x="265" y="390" w="3" h="5"
+frame x="302" y="390" w="3" h="5"
 
 animation state="MICRO_U+0061"
-frame x="270" y="390" w="3" h="5"
+frame x="307" y="390" w="3" h="5"
 
 animation state="MICRO_U+0062"
-frame x="275" y="390" w="3" h="5"
+frame x="312" y="390" w="3" h="5"
 
 animation state="MICRO_U+0063"
-frame x="280" y="390" w="3" h="5"
+frame x="317" y="390" w="3" h="5"
 
 animation state="MICRO_U+0064"
-frame x="275" y="390" w="3" h="5" originx="3" flipx="1"
+frame x="312" y="390" w="3" h="5" originx="3" flipx="1"
 
 animation state="MICRO_U+0065"
-frame x="285" y="390" w="3" h="5"
+frame x="322" y="390" w="3" h="5"
 
 animation state="MICRO_U+0066"
-frame x="290" y="390" w="3" h="5"
+frame x="407" y="185" w="2" h="5"
 
 animation state="MICRO_U+0067"
-frame x="295" y="390" w="3" h="5"
+frame x="327" y="390" w="3" h="5" originy="-1"
 
 animation state="MICRO_U+0068"
-frame x="300" y="390" w="3" h="5"
+frame x="332" y="390" w="3" h="5"
 
 animation state="MICRO_U+0069"
 frame x="407" y="255" w="1" h="5"
 
 animation state="MICRO_U+006A"
-frame x="407" y="185" w="2" h="5"
+frame x="407" y="192" w="2" h="5" originy="-1"
 
 animation state="MICRO_U+006B"
-frame x="305" y="390" w="3" h="5"
+frame x="337" y="390" w="3" h="5"
 
 animation state="MICRO_U+006C"
-frame x="407" y="248" w="1" h="5"
+frame x="407" y="262" w="1" h="5"
 
 animation state="MICRO_U+006D"
 frame x="134" y="390" w="5" h="5"
 
 animation state="MICRO_U+006E"
-frame x="310" y="390" w="3" h="5"
+frame x="342" y="390" w="3" h="5"
 
 animation state="MICRO_U+006F"
-frame x="315" y="390" w="3" h="5"
+frame x="347" y="390" w="3" h="5"
 
 animation state="MICRO_U+0070"
-frame x="320" y="390" w="3" h="5"
+frame x="352" y="390" w="3" h="5" originy="-1"
 
 animation state="MICRO_U+0071"
-frame x="320" y="390" w="3" h="5" originx="3" flipx="1"
+frame x="352" y="390" w="3" h="5" originx="3" originy="-1" flipx="1"
 
 animation state="MICRO_U+0072"
-frame x="325" y="390" w="3" h="5"
+frame x="357" y="390" w="3" h="5"
 
 animation state="MICRO_U+0073"
-frame x="330" y="390" w="3" h="5"
+frame x="362" y="390" w="3" h="5"
 
 animation state="MICRO_U+0074"
-frame x="335" y="390" w="3" h="5"
+frame x="367" y="390" w="3" h="5"
 
 animation state="MICRO_U+0075"
-frame x="340" y="390" w="3" h="5"
+frame x="372" y="390" w="3" h="5"
 
 animation state="MICRO_U+0076"
-frame x="340" y="390" w="3" h="5" originx="3" flipx="1"
+frame x="377" y="390" w="3" h="5"
 
 animation state="MICRO_U+0077"
 frame x="141" y="390" w="5" h="5"
 
 animation state="MICRO_U+0078"
-frame x="345" y="390" w="3" h="5"
+frame x="382" y="390" w="3" h="5"
 
 animation state="MICRO_U+0079"
-frame x="350" y="390" w="3" h="5"
+frame x="387" y="390" w="3" h="5" originy="-1"
 
 animation state="MICRO_U+007A"
-frame x="355" y="390" w="3" h="5"
+frame x="392" y="390" w="3" h="5"
 
 animation state="MICRO_U+0030"
-frame x="215" y="390" w="3" h="5"
+frame x="252" y="390" w="3" h="5"
 
 animation state="MICRO_U+0031"
-frame x="407" y="192" w="2" h="5"
-
-animation state="MICRO_U+0032"
-frame x="360" y="390" w="3" h="5"
-
-animation state="MICRO_U+0033"
-frame x="175" y="390" w="3" h="5" originx="3" flipx="1"
-
-animation state="MICRO_U+0034"
-frame x="365" y="390" w="3" h="5"
-
-animation state="MICRO_U+0035"
-frame x="370" y="390" w="3" h="5"
-
-animation state="MICRO_U+0036"
-frame x="375" y="390" w="3" h="5"
-
-animation state="MICRO_U+0037"
-frame x="380" y="390" w="3" h="5"
-
-animation state="MICRO_U+0038"
-frame x="385" y="390" w="3" h="5"
-
-animation state="MICRO_U+0039"
-frame x="390" y="390" w="3" h="5"
-
-animation state="MICRO_U+0060"
 frame x="407" y="199" w="2" h="5"
 
-animation state="MICRO_U+007E"
-frame x="395" y="390" w="3" h="5"
+animation state="MICRO_U+0032"
+frame x="397" y="390" w="3" h="5"
 
-animation state="MICRO_U+0021"
-frame x="407" y="262" w="1" h="5"
+animation state="MICRO_U+0033"
+frame x="212" y="390" w="3" h="5" originx="3" flipx="1"
 
-animation state="MICRO_U+0040"
+animation state="MICRO_U+0034"
+frame x="272" y="398" w="3" h="5"
+
+animation state="MICRO_U+0035"
+frame x="397" y="390" w="3" h="5" originx="3" flipx="1"
+
+animation state="MICRO_U+0036"
 frame x="277" y="398" w="3" h="5"
 
-animation state="MICRO_U+0023"
+animation state="MICRO_U+0037"
 frame x="282" y="398" w="3" h="5"
 
-animation state="MICRO_U+0024"
+animation state="MICRO_U+0038"
 frame x="287" y="398" w="3" h="5"
 
-animation state="MICRO_U+0025"
+animation state="MICRO_U+0039"
 frame x="292" y="398" w="3" h="5"
 
-animation state="MICRO_U+005E"
-frame x="297" y="398" w="3" h="5"
-
-animation state="MICRO_U+002A"
-frame x="302" y="398" w="3" h="5"
-
-animation state="MICRO_U+0028"
+animation state="MICRO_U+0060"
 frame x="407" y="206" w="2" h="5"
 
-animation state="MICRO_U+0029"
-frame x="407" y="206" w="2" h="5" originx="2" flipx="1"
+animation state="MICRO_U+007E"
+frame x="162" y="390" w="4" h="5"
 
-animation state="MICRO_U+002D"
-frame x="407" y="213" w="2" h="5"
-
-animation state="MICRO_U+005F"
-frame x="307" y="398" w="3" h="5"
-
-animation state="MICRO_U+003D"
-frame x="312" y="398" w="3" h="5"
-
-animation state="MICRO_U+002B"
-frame x="317" y="398" w="3" h="5"
-
-animation state="MICRO_U+005B"
-frame x="407" y="220" w="2" h="5"
-
-animation state="MICRO_U+007B"
-frame x="322" y="398" w="3" h="5"
-
-animation state="MICRO_U+005D"
-frame x="407" y="220" w="2" h="5" originx="2" flipx="1"
-
-animation state="MICRO_U+007D"
-frame x="322" y="398" w="3" h="5" originx="3" flipx="1"
-
-animation state="MICRO_U+005C"
-frame x="327" y="398" w="3" h="5"
-
-animation state="MICRO_U+003B"
-frame x="407" y="227" w="2" h="5"
-
-animation state="MICRO_U+003A"
+animation state="MICRO_U+0021"
 frame x="407" y="269" w="1" h="5"
 
-animation state="MICRO_U+0027"
+animation state="MICRO_U+0040"
+frame x="168" y="390" w="4" h="5"
+
+animation state="MICRO_U+0023"
+frame x="148" y="390" w="5" h="5"
+
+animation state="MICRO_U+0024"
+frame x="297" y="398" w="3" h="5"
+
+animation state="MICRO_U+0025"
+frame x="174" y="390" w="4" h="5"
+
+animation state="MICRO_U+005E"
+frame x="302" y="398" w="3" h="5"
+
+animation state="MICRO_U+002A"
+frame x="307" y="398" w="3" h="5"
+
+animation state="MICRO_U+0028"
+frame x="407" y="213" w="2" h="5"
+
+animation state="MICRO_U+0029"
+frame x="407" y="213" w="2" h="5" originx="2" flipx="1"
+
+animation state="MICRO_U+002D"
+frame x="407" y="220" w="2" h="5"
+
+animation state="MICRO_U+005F"
+frame x="312" y="398" w="3" h="5"
+
+animation state="MICRO_U+003D"
+frame x="317" y="398" w="3" h="5"
+
+animation state="MICRO_U+002B"
+frame x="322" y="398" w="3" h="5"
+
+animation state="MICRO_U+005B"
+frame x="407" y="227" w="2" h="5"
+
+animation state="MICRO_U+007B"
+frame x="327" y="398" w="3" h="5"
+
+animation state="MICRO_U+005D"
+frame x="407" y="227" w="2" h="5" originx="2" flipx="1"
+
+animation state="MICRO_U+007D"
+frame x="327" y="398" w="3" h="5" originx="3" flipx="1"
+
+animation state="MICRO_U+005C"
+frame x="180" y="390" w="4" h="5"
+
+animation state="MICRO_U+003B"
+frame x="407" y="234" w="2" h="5"
+
+animation state="MICRO_U+003A"
 frame x="407" y="276" w="1" h="5"
+
+animation state="MICRO_U+0027"
+frame x="407" y="283" w="1" h="5"
 
 animation state="MICRO_U+0022"
 frame x="332" y="398" w="3" h="5"
 
 animation state="MICRO_U+002C"
-frame x="407" y="234" w="2" h="5"
-
-animation state="MICRO_U+003C"
 frame x="407" y="241" w="2" h="5"
 
+animation state="MICRO_U+003C"
+frame x="337" y="398" w="3" h="5"
+
 animation state="MICRO_U+002E"
-frame x="407" y="283" w="1" h="5"
+frame x="407" y="290" w="1" h="5"
 
 animation state="MICRO_U+003E"
-frame x="407" y="241" w="2" h="5" originx="2" flipx="1"
+frame x="337" y="398" w="3" h="5" originx="3" flipx="1"
 
 animation state="MICRO_U+002F"
-frame x="337" y="398" w="3" h="5"
+frame x="186" y="390" w="4" h="5"
 
 animation state="MICRO_U+003F"
 frame x="342" y="398" w="3" h="5"
 
 animation state="MICRO_U+0020"
-frame x="148" y="390" w="5" h="5"
+frame x="155" y="390" w="5" h="5"
 
 animation state="MICRO_U+3042"
 frame x="88" y="380" w="5" h="6" originy="1"
@@ -2162,19 +2162,19 @@ animation state="MICRO_U+0433"
 frame x="172" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0434"
-frame x="177" y="398" w="3" h="6" originy="1"
+frame x="157" y="398" w="3" h="6" originx="3" originy="1" flipx="1"
 
 animation state="MICRO_U+0435"
-frame x="182" y="398" w="3" h="6" originy="1"
+frame x="177" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0451"
-frame x="187" y="398" w="3" h="6" originy="1"
+frame x="182" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0436"
 frame x="99" y="390" w="5" h="6" originy="1"
 
 animation state="MICRO_U+0437"
-frame x="192" y="398" w="3" h="6" originy="1"
+frame x="187" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0438"
 frame x="73" y="398" w="4" h="6" originy="1"
@@ -2183,46 +2183,46 @@ animation state="MICRO_U+0439"
 frame x="79" y="398" w="4" h="6" originy="1"
 
 animation state="MICRO_U+043A"
-frame x="197" y="398" w="3" h="6" originy="1"
+frame x="192" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+043B"
-frame x="202" y="398" w="3" h="6" originy="1"
+frame x="197" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+043C"
 frame x="106" y="390" w="5" h="6" originy="1"
 
 animation state="MICRO_U+043D"
-frame x="207" y="398" w="3" h="6" originy="1"
+frame x="202" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+043E"
-frame x="212" y="398" w="3" h="6" originy="1"
+frame x="207" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+043F"
-frame x="217" y="398" w="3" h="6" originy="1"
+frame x="212" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0440"
-frame x="222" y="398" w="3" h="6" originy="1"
+frame x="217" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0441"
-frame x="227" y="398" w="3" h="6" originy="1"
+frame x="222" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0442"
-frame x="232" y="398" w="3" h="6" originy="1"
+frame x="227" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0443"
-frame x="237" y="398" w="3" h="6" originy="1"
+frame x="232" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0444"
-frame x="242" y="398" w="3" h="6" originy="1"
+frame x="237" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0445"
-frame x="247" y="398" w="3" h="6" originy="1"
+frame x="242" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0446"
-frame x="252" y="398" w="3" h="6" originy="1"
+frame x="247" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0447"
-frame x="257" y="398" w="3" h="6" originy="1"
+frame x="252" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+0448"
 frame x="113" y="390" w="5" h="6" originy="1"
@@ -2237,16 +2237,16 @@ animation state="MICRO_U+044B"
 frame x="91" y="398" w="4" h="6" originy="1"
 
 animation state="MICRO_U+044C"
-frame x="262" y="398" w="3" h="6" originy="1"
+frame x="257" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+044D"
-frame x="267" y="398" w="3" h="6" originy="1"
+frame x="262" y="398" w="3" h="6" originy="1"
 
 animation state="MICRO_U+044E"
 frame x="127" y="390" w="5" h="6" originy="1"
 
 animation state="MICRO_U+044F"
-frame x="272" y="398" w="3" h="6" originy="1"
+frame x="267" y="398" w="3" h="6" originy="1"
 
 animation state="NAVIGATION_U+0041"
 frame x="348" y="300" w="6" h="8"
