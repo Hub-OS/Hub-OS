@@ -353,10 +353,16 @@ pub fn inject_entity_api(lua_api: &mut BattleLuaApi) {
         },
     );
 
+    getter::<&Entity, _>(
+        lua_api,
+        "movement_offset_multi",
+        |entity: &Entity, lua, _: ()| {
+            lua.pack_multi((entity.movement_offset.x, entity.movement_offset.y))
+        },
+    );
     getter::<&Entity, _>(lua_api, "movement_offset", |entity: &Entity, lua, _: ()| {
         lua.pack_multi(LuaVector::from(entity.movement_offset))
     });
-
     setter(
         lua_api,
         "set_movement_offset",
@@ -366,10 +372,12 @@ pub fn inject_entity_api(lua_api: &mut BattleLuaApi) {
         },
     );
 
+    getter::<&Entity, _>(lua_api, "offset_multi", |entity: &Entity, lua, _: ()| {
+        lua.pack_multi((entity.offset.x, entity.offset.y))
+    });
     getter::<&Entity, _>(lua_api, "offset", |entity: &Entity, lua, _: ()| {
         lua.pack_multi(LuaVector::from(entity.offset))
     });
-
     setter(
         lua_api,
         "set_offset",
@@ -2365,6 +2373,32 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
             player.attack_charge.set_color(color.into());
 
             lua.pack_multi(())
+        },
+    );
+
+    lua_api.add_dynamic_function(
+        ENTITY_TABLE,
+        "charge_position_multi",
+        |api_ctx, lua, params| {
+            let table: rollback_mlua::Table = lua.unpack_multi(params)?;
+
+            let id: EntityId = table.raw_get("#id")?;
+
+            let api_ctx = &mut *api_ctx.borrow_mut();
+            let simulation = &mut api_ctx.simulation;
+            let entities = &mut simulation.entities;
+
+            let (entity, player) = entities
+                .query_one_mut::<(&mut Entity, &Player)>(id.into())
+                .map_err(|_| entity_not_found())?;
+
+            let offset = simulation
+                .sprite_trees
+                .get(entity.sprite_tree_index)
+                .map(|sprite_tree| player.card_charge.sprite_offset(sprite_tree))
+                .unwrap_or_default();
+
+            lua.pack_multi((offset.x, offset.y))
         },
     );
 

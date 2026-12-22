@@ -194,9 +194,28 @@ pub fn inject_animation_api(lua_api: &mut BattleLuaApi) {
         lua.pack_multi(animator.point(&name).is_some())
     });
 
+    getter(lua_api, "get_point_multi", |animator, lua, name: String| {
+        let point = animator.point(&name).unwrap_or_default();
+        lua.pack_multi((point.x, point.y))
+    });
+
     getter(lua_api, "get_point", |animator, lua, name: String| {
         lua.pack_multi(LuaVector::from(animator.point(&name).unwrap_or_default()))
     });
+
+    getter(
+        lua_api,
+        "relative_point_multi",
+        |animator, lua, (point_name, origin_name): (String, Option<String>)| {
+            let point = animator.point(&point_name).unwrap_or_default();
+            let origin = origin_name
+                .and_then(|name| animator.point(&name))
+                .unwrap_or_else(|| animator.origin());
+            let relative_point = point - origin;
+
+            lua.pack_multi((relative_point.x, relative_point.y))
+        },
+    );
 
     getter(
         lua_api,

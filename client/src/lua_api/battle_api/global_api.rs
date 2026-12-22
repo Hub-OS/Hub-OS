@@ -97,12 +97,20 @@ pub(super) fn inject_global_api(lua: &rollback_mlua::Lua) -> rollback_mlua::Resu
         lua.create_function(|_, direction: Direction| Ok(direction.split()))?,
     )?;
     direction_table.set(
+        "vector_multi",
+        lua.create_function(|_, direction: Direction| Ok(direction.chebyshev_vector()))?,
+    )?;
+    direction_table.set(
         "vector",
         lua.create_function(|_, direction: Direction| {
             let tuple = direction.chebyshev_vector();
 
             Ok(LuaVector::from(tuple))
         })?,
+    )?;
+    direction_table.set(
+        "unit_vector_multi",
+        lua.create_function(|_, direction: Direction| Ok(direction.unit_vector()))?,
     )?;
     direction_table.set(
         "unit_vector",

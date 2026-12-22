@@ -279,6 +279,10 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         lua.pack_multi(children_table)
     });
 
+    getter(lua_api, "offset_multi", |node, _, _: ()| {
+        let offset = node.offset();
+        Ok((offset.x, offset.y))
+    });
     getter(lua_api, "offset", |node, _, _: ()| {
         Ok(LuaVector::from(node.offset()))
     });
@@ -287,6 +291,15 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         Ok(())
     });
 
+    getter(lua_api, "crop_multi", |node, _, _: ()| {
+        let Rect {
+            x,
+            y,
+            width,
+            height,
+        } = node.frame();
+        Ok((x, y, width, height))
+    });
     getter(lua_api, "crop", |node, _, _: ()| {
         Ok(LuaRect::from(node.frame()))
     });
@@ -299,6 +312,10 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         },
     );
 
+    getter(lua_api, "origin_multi", |node, _, _: ()| {
+        let offset = node.origin();
+        Ok((offset.x, offset.y))
+    });
     getter(lua_api, "origin", |node, _, _: ()| {
         Ok(LuaVector::from(node.origin()))
     });
@@ -307,6 +324,10 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         Ok(())
     });
 
+    getter(lua_api, "scale_multi", |node, _, _: ()| {
+        let offset = node.scale();
+        Ok((offset.x, offset.y))
+    });
     getter(lua_api, "scale", |node, _, _: ()| {
         Ok(LuaVector::from(node.scale()))
     });
@@ -315,6 +336,10 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         Ok(())
     });
 
+    getter(lua_api, "size_multi", |node, _, _: ()| {
+        let offset = node.size();
+        Ok((offset.x, offset.y))
+    });
     setter(lua_api, "size", |node, _, _: ()| {
         Ok(LuaVector::from(node.size()))
     });
@@ -583,7 +608,7 @@ fn getter<P, R>(
     name: &str,
     callback: for<'lua> fn(&SpriteNode, &'lua rollback_mlua::Lua, P) -> rollback_mlua::Result<R>,
 ) where
-    R: for<'lua> rollback_mlua::IntoLua<'lua> + 'static,
+    R: for<'lua> rollback_mlua::IntoLuaMulti<'lua> + 'static,
     P: for<'lua> rollback_mlua::FromLuaMulti<'lua> + 'static,
 {
     lua_api.add_dynamic_function(SPRITE_TABLE, name, move |api_ctx, lua, params| {
