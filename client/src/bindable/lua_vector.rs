@@ -41,13 +41,13 @@ impl<'lua> rollback_mlua::FromLua<'lua> for LuaVector {
                     from: lua_value.type_name(),
                     to: "LuaVector",
                     message: None,
-                })
+                });
             }
         };
 
         Ok(LuaVector {
-            x: table.get("x").ok().unwrap_or_default(),
-            y: table.get("y").ok().unwrap_or_default(),
+            x: table.get("x").unwrap_or_default(),
+            y: table.get("y").unwrap_or_default(),
         })
     }
 }

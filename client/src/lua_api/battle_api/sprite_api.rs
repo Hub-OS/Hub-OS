@@ -1,7 +1,7 @@
 use super::errors::{invalid_font_name, sprite_not_found};
 use super::{BattleLuaApi, HUD_TABLE, SPRITE_TABLE, TEXT_STYLE_TABLE};
 use crate::battle::SharedBattleResources;
-use crate::bindable::{GenerationalIndex, LuaColor, LuaVector, SpriteColorMode};
+use crate::bindable::{GenerationalIndex, LuaColor, LuaRect, LuaVector, SpriteColorMode};
 use crate::lua_api::helpers::{absolute_path, inherit_metatable};
 use crate::render::ui::{FontName, GlyphAtlas, TextStyle};
 use crate::render::{SpriteNode, SpriteShaderEffect};
@@ -287,6 +287,9 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         Ok(())
     });
 
+    getter(lua_api, "crop", |node, _, _: ()| {
+        Ok(LuaRect::from(node.frame()))
+    });
     setter(
         lua_api,
         "set_crop",
