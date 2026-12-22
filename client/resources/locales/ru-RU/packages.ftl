@@ -36,3 +36,9 @@ package-info-update-success = Загрузка завершена.
 package-info-update-unnecessary = Версия мода уже актуальна.
 package-info-delete-success = Мод удален.
 package-info-delete-while-connected-error = Невозможно удалить мод, пока вы подключены к серверу.
+package-ai-generated-content-disclosure =
+    ---
+    AI Generated Content Disclosure
+    
+    This mod contains AI generated code.
+    ---
