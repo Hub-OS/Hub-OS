@@ -7,6 +7,7 @@ use crate::render::ui::{FontName, GlyphAtlas, TextStyle};
 use crate::render::{SpriteNode, SpriteShaderEffect};
 use crate::resources::Globals;
 use crate::structures::{SlotMap, TreeIndex};
+use framework::math::Rect;
 use framework::prelude::{GameIO, Vec2};
 use std::sync::Arc;
 
@@ -285,6 +286,15 @@ pub fn inject_sprite_api(lua_api: &mut BattleLuaApi) {
         node.set_offset(offset.into());
         Ok(())
     });
+
+    setter(
+        lua_api,
+        "set_crop",
+        |node, _, (x, y, w, h): (f32, f32, f32, f32)| {
+            node.set_frame(Rect::new(x, y, w, h));
+            Ok(())
+        },
+    );
 
     getter(lua_api, "origin", |node, _, _: ()| {
         Ok(LuaVector::from(node.origin()))
