@@ -63,19 +63,24 @@ pub fn insert_attachment_bundle(
         alignment.align_text(text);
     }
 
-    let _ = match attachment.parent {
-        SpriteParent::Widget => entities.insert_one(entity, WidgetAttachment),
-        SpriteParent::Hud => entities.insert_one(entity, HudAttachment),
+    match attachment.parent {
+        SpriteParent::Widget => {
+            let _ = entities.insert_one(entity, WidgetAttachment);
+        }
+        SpriteParent::Hud => {
+            let _ = entities.insert_one(entity, HudAttachment);
+        }
         SpriteParent::Actor(actor_id) => {
-            let attachment = ActorAttachment {
-                actor_entity: actor_id_map
-                    .get_by_left(&actor_id)
-                    .cloned()
-                    .unwrap_or(hecs::Entity::DANGLING),
-                point: attachment.parent_point,
-            };
+            if let Some(&actor_entity) = actor_id_map.get_by_left(&actor_id) {
+                let attachment = ActorAttachment {
+                    actor_entity,
+                    point: attachment.parent_point,
+                };
 
-            entities.insert(entity, (attachment, Vec3::ZERO))
+                let _ = entities.insert(entity, (attachment, Vec3::ZERO));
+            } else {
+                log::error!("Failed to attach sprite to actor {actor_id:?}");
+            }
         }
     };
 }
