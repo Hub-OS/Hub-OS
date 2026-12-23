@@ -1,18 +1,21 @@
-use crate::overworld::components::*;
 use crate::overworld::OverworldArea;
+use crate::overworld::components::*;
 use crate::render::ui::Text;
 
 pub fn system_position(area: &mut OverworldArea) {
     let entities = &mut area.entities;
     let map = &area.map;
 
+    let mut invalid_sprites = Vec::new();
+
     // update position for attachments
-    for (_, (position, attachment, &AttachmentLayer(layer))) in entities
+    for (entity, (position, attachment, &AttachmentLayer(layer))) in entities
         .query::<(&mut Vec3, &ActorAttachment, &AttachmentLayer)>()
         .into_iter()
     {
         let Ok(mut query) = entities.query_one::<&Vec3>(attachment.actor_entity) else {
             log::error!("A sprite attachment exists without parent actor");
+            invalid_sprites.push(entity);
             continue;
         };
 
@@ -24,6 +27,11 @@ pub fn system_position(area: &mut OverworldArea) {
             position.x += layer_offset;
             position.y += layer_offset;
         }
+    }
+
+    // delete invalid attachments
+    for entity in invalid_sprites {
+        let _ = entities.despawn(entity);
     }
 
     // update sprite positions based on world position
