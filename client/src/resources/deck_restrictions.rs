@@ -1,5 +1,5 @@
 use super::{Globals, Restrictions};
-use crate::bindable::CardClass;
+use crate::bindable::{CardClass, CardProperties};
 use crate::packages::{
     AugmentPackage, CardPackage, PackageManager, PackageNamespace, PlayerPackage,
 };
@@ -16,6 +16,25 @@ pub struct DeckRestrictions {
     pub mega_limit: usize,
     pub giga_limit: usize,
     pub dark_limit: usize,
+    #[serde(deserialize_with = "deserialize_tag_limits")]
+    pub tag_limits: HashMap<String, usize>,
+}
+
+pub fn deserialize_tag_limits<'de, D>(deserializer: D) -> Result<HashMap<String, usize>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let Ok(tag_limits) = <Vec<TagLimit>>::deserialize(deserializer) else {
+        return Ok(Default::default());
+    };
+
+    let tag_limits_map = HashMap::from_iter(
+        tag_limits
+            .into_iter()
+            .map(|tag_limit| (tag_limit.tag, tag_limit.limit)),
+    );
+
+    Ok(tag_limits_map)
 }
 
 impl Default for DeckRestrictions {
@@ -25,6 +44,7 @@ impl Default for DeckRestrictions {
             mega_limit: 5,
             giga_limit: 1,
             dark_limit: 3,
+            tag_limits: Default::default(),
         }
     }
 }
@@ -161,6 +181,7 @@ struct DeckValidator<'a> {
     dark_count: usize,
     id_counts: HashMap<&'a PackageId, usize>,
     card_counts: HashMap<&'a Card, usize>,
+    tag_validator: DeckTagValidator<'a>,
 }
 
 impl<'a> DeckValidator<'a> {
@@ -181,8 +202,9 @@ impl<'a> DeckValidator<'a> {
             mega_count: 0,
             giga_count: 0,
             dark_count: 0,
-            id_counts: HashMap::new(),
-            card_counts: HashMap::new(),
+            id_counts: Default::default(),
+            card_counts: Default::default(),
+            tag_validator: DeckTagValidator::from(deck_restrictions),
         }
     }
 
@@ -218,6 +240,9 @@ impl<'a> DeckValidator<'a> {
             .entry(card)
             .and_modify(|count| *count += 1)
             .or_insert(1);
+
+        // update tag limits and counts
+        self.tag_validator.process_card_package(package);
     }
 
     fn is_card_valid(&self, card: &Card) -> bool {
@@ -266,6 +291,101 @@ impl<'a> DeckValidator<'a> {
             return false;
         }
 
+        // test tag limits
+        if self
+            .tag_validator
+            .validate_card_properties(&package.card_properties)
+            .is_err()
+        {
+            return false;
+        }
+
         true
+    }
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct TagLimit {
+    pub tag: String,
+    pub limit: usize,
+}
+
+#[derive(Default)]
+pub struct DeckTagValidator<'a> {
+    limit_sources: HashMap<&'a str, PackageId>,
+    limits: HashMap<&'a str, usize>,
+    counts: HashMap<&'a str, usize>,
+}
+
+impl<'a> From<&'a DeckRestrictions> for DeckTagValidator<'a> {
+    fn from(deck_restrictions: &'a DeckRestrictions) -> Self {
+        Self {
+            limit_sources: Default::default(),
+            limits: HashMap::from_iter(
+                deck_restrictions
+                    .tag_limits
+                    .iter()
+                    .map(|tag_limit| (tag_limit.0.as_str(), *tag_limit.1)),
+            ),
+            counts: Default::default(),
+        }
+    }
+}
+
+impl<'a> DeckTagValidator<'a> {
+    pub fn process_card_package(&mut self, package: &'a CardPackage) {
+        // update tag counts
+        for tag in &package.card_properties.tags {
+            let key = &**tag;
+
+            let count = self.counts.entry(key).or_default();
+            *count += 1;
+        }
+
+        // update tag limits
+        for tag_limit in &package.tag_limits {
+            let key = tag_limit.tag.as_str();
+
+            let stored_limit = self.limits.entry(key).or_insert(usize::MAX);
+
+            if tag_limit.limit >= *stored_limit {
+                continue;
+            }
+
+            *stored_limit = tag_limit.limit;
+
+            let id = package.package_info.id.clone();
+            self.limit_sources.insert(key, id);
+        }
+    }
+
+    pub fn validate_card_properties<'tag, L, D>(
+        &self,
+        card: &'tag CardProperties<L, D>,
+    ) -> Result<(), &'tag str> {
+        for tag in &card.tags {
+            let key = &**tag;
+
+            let Some(&limit) = self.limits.get(key) else {
+                continue;
+            };
+
+            let count = self.counts.get(key).cloned().unwrap_or_default();
+
+            if count > limit {
+                return Err(key);
+            }
+        }
+
+        Ok(())
+    }
+
+    pub fn get_limit_source(&self, tag: &str) -> Option<&PackageId> {
+        self.limit_sources.get(tag)
+    }
+
+    pub fn get_limit(&self, tag: &str) -> Option<usize> {
+        self.limits.get(tag).cloned()
     }
 }

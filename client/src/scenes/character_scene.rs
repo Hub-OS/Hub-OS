@@ -270,7 +270,7 @@ impl<'a> StatusData<'a> {
 
         // resolve deck restrictions
         let restrictions = &globals.restrictions;
-        let mut deck_restrictions = restrictions.base_deck_restrictions();
+        let mut deck_restrictions = restrictions.base_deck_restrictions().clone();
         let script_enabled = restrictions.validate_player(game_io, player_package);
 
         deck_restrictions.apply_augments(

@@ -175,7 +175,7 @@ impl DeckEditorScene {
         // limits
         let global_save = &globals.global_save;
         let restrictions = &globals.restrictions;
-        let mut deck_restrictions = restrictions.base_deck_restrictions();
+        let mut deck_restrictions = restrictions.base_deck_restrictions().clone();
 
         if let Some(player_package) = global_save.player_package(game_io) {
             let script_enabled = restrictions.validate_player(game_io, player_package);
@@ -446,7 +446,7 @@ impl Scene for DeckEditorScene {
         // revalidate deck
         let global_save = &globals.global_save;
         let restrictions = &globals.restrictions;
-        let mut deck_restrictions = restrictions.base_deck_restrictions();
+        let mut deck_restrictions = restrictions.base_deck_restrictions().clone();
 
         if let Some(player_package) = global_save.player_package(game_io) {
             let script_enabled = restrictions.validate_player(game_io, player_package);
@@ -1137,21 +1137,29 @@ fn move_in_bulk(scene: &mut DeckEditorScene, game_io: &GameIO) {
     scene.deck_dock.scroll_tracker.forget_index();
     scene.pack_dock.scroll_tracker.forget_index();
 
-    let success = if scene.page_tracker.active_page() == 0 {
-        move_bulk_to_pack(scene, game_io).is_ok()
+    let result = if scene.page_tracker.active_page() == 0 {
+        move_bulk_to_pack(scene, game_io).map_err(|_| None)
     } else {
-        move_bulk_to_deck(scene, game_io).is_ok()
+        move_bulk_to_deck(scene, game_io)
     };
 
     let globals = Globals::from_resources(game_io);
 
-    if success {
-        globals.audio.play_sound(&globals.sfx.page_turn);
-        scene.deck_dock.validate(game_io, &scene.deck_restrictions);
-        scene.pack_dock.update_preview(game_io);
-        scene.deck_dock.update_preview(game_io);
-    } else {
-        globals.audio.play_sound(&globals.sfx.cursor_error);
+    match result {
+        Ok(()) => {
+            globals.audio.play_sound(&globals.sfx.page_turn);
+            scene.deck_dock.validate(game_io, &scene.deck_restrictions);
+            scene.pack_dock.update_preview(game_io);
+            scene.deck_dock.update_preview(game_io);
+        }
+        Err(Some(message)) => {
+            let interface = TextboxMessage::new(message);
+            scene.textbox.push_interface(interface);
+            scene.textbox.open();
+        }
+        Err(_) => {
+            globals.audio.play_sound(&globals.sfx.cursor_error);
+        }
     }
 }
 
@@ -1190,11 +1198,11 @@ fn move_bulk_to_pack(scene: &mut DeckEditorScene, game_io: &GameIO) -> Result<()
     Ok(())
 }
 
-fn move_bulk_to_deck(scene: &mut DeckEditorScene, game_io: &GameIO) -> Result<(), ()> {
+fn move_bulk_to_deck(scene: &mut DeckEditorScene, game_io: &GameIO) -> Result<(), Option<String>> {
     let index = scene.pack_dock.scroll_tracker.selected_index();
 
     let Some(Some(card_item)) = scene.pack_dock.card_slots.get(index) else {
-        return Err(());
+        return Err(None);
     };
 
     let count = card_item.count;
@@ -1214,25 +1222,33 @@ fn move_bulk_to_deck(scene: &mut DeckEditorScene, game_io: &GameIO) -> Result<()
 fn select_card(scene: &mut DeckEditorScene, game_io: &GameIO) {
     // default handling, moving cards around
     let (active_dock, inactive_dock) = resolve_active_and_inactive_dock!(scene);
-    let mut success = true;
 
-    if let Some(index) = active_dock.scroll_tracker.forget_index() {
-        success = dock_internal_swap(scene, game_io, index).is_ok();
+    let result = if let Some(index) = active_dock.scroll_tracker.forget_index() {
+        dock_internal_swap(scene, game_io, index)
     } else if let Some(inactive_index) = inactive_dock.scroll_tracker.forget_index() {
         let active_index = active_dock.scroll_tracker.selected_index();
-        success = inter_dock_swap(scene, game_io, inactive_index, active_index).is_ok();
+        inter_dock_swap(scene, game_io, inactive_index, active_index)
     } else if active_dock.scroll_tracker.total_items() > 0 {
         active_dock.scroll_tracker.remember_index();
+        Ok(())
     } else {
-        success = false;
-    }
+        Err(None)
+    };
 
     let globals = Globals::from_resources(game_io);
 
-    if success {
-        globals.audio.play_sound(&globals.sfx.cursor_select);
-    } else {
-        globals.audio.play_sound(&globals.sfx.cursor_error);
+    match result {
+        Ok(()) => {
+            globals.audio.play_sound(&globals.sfx.page_turn);
+        }
+        Err(Some(message)) => {
+            let interface = TextboxMessage::new(message);
+            scene.textbox.push_interface(interface);
+            scene.textbox.open();
+        }
+        Err(_) => {
+            globals.audio.play_sound(&globals.sfx.cursor_error);
+        }
     }
 }
 
@@ -1299,7 +1315,7 @@ fn dock_internal_swap(
     scene: &mut DeckEditorScene,
     game_io: &GameIO,
     index: usize,
-) -> Result<(), ()> {
+) -> Result<(), Option<String>> {
     if scene.page_tracker.active_page() == 0 {
         let selected_index = scene.deck_dock.scroll_tracker.selected_index();
 
@@ -1333,7 +1349,7 @@ fn inter_dock_swap(
     game_io: &GameIO,
     inactive_index: usize,
     active_index: usize,
-) -> Result<(), ()> {
+) -> Result<(), Option<String>> {
     let (deck_index, pack_index);
 
     if scene.page_tracker.active_page() == 0 {
@@ -1355,21 +1371,24 @@ fn inter_dock_swap(
     let index = if empty_pack {
         // don't transfer the chip we moved to the pack back to the deck
         0
-    } else if let Ok(index) = transfer_to_deck(scene, game_io, pack_index) {
-        index
     } else {
-        if transfer_to_pack_cleanup(scene, stored_index) {
-            // converted negative cards in pack to 0
-            return Ok(());
-        }
+        match transfer_to_deck(scene, game_io, pack_index) {
+            Ok(index) => index,
+            Err(message) => {
+                if transfer_to_pack_cleanup(scene, stored_index) {
+                    // converted negative cards in pack to 0
+                    return Ok(());
+                }
 
-        if let Some(stored_index) = stored_index {
-            // move it back
-            let index = transfer_to_deck(scene, game_io, stored_index)?;
-            scene.deck_dock.card_slots.swap(index, deck_index);
-        }
+                if let Some(stored_index) = stored_index {
+                    // move it back
+                    let index = transfer_to_deck(scene, game_io, stored_index)?;
+                    scene.deck_dock.card_slots.swap(index, deck_index);
+                }
 
-        return Err(());
+                return Err(message);
+            }
+        }
     };
 
     if let Some(stored_index) = &mut stored_index
@@ -1406,21 +1425,21 @@ fn transfer_to_deck(
     scene: &mut DeckEditorScene,
     game_io: &GameIO,
     from_index: usize,
-) -> Result<usize, ()> {
-    let card_slot = scene.pack_dock.card_slots.get_mut(from_index).ok_or(())?;
-    let card_item = card_slot.as_mut().ok_or(())?;
+) -> Result<usize, Option<String>> {
+    let card_slot = scene.pack_dock.card_slots.get_mut(from_index).ok_or(None)?;
+    let card_item = card_slot.as_mut().ok_or(None)?;
 
     // can't move negative count
     // negative counts exist when an invalid deck is viewed
     if card_item.count <= 0 {
-        return Err(());
+        return Err(None);
     }
 
     let globals = Globals::from_resources(game_io);
     let card_manager = &globals.card_packages;
     let package = card_manager
         .package(NAMESPACE, &card_item.card.package_id)
-        .ok_or(())?;
+        .ok_or(None)?;
     let deck_dock = &mut scene.deck_dock;
 
     // maintain duplicate limit requirement
@@ -1430,7 +1449,7 @@ fn transfer_to_deck(
         .count();
 
     if package_count >= package.card_properties.limit {
-        return Err(());
+        return Err(None);
     }
 
     // maintain ownership requirement
@@ -1442,33 +1461,80 @@ fn transfer_to_deck(
         .count();
 
     if card_count > restrictions.card_count(game_io, &card_item.card) {
-        return Err(());
+        return Err(None);
     }
 
-    match package.card_properties.card_class {
-        CardClass::Mega => {
-            let mega_count = deck_dock.count_class(card_manager, CardClass::Mega);
-
-            if mega_count >= scene.deck_restrictions.mega_limit {
-                return Err(());
-            }
-        }
-        CardClass::Giga => {
-            let giga_count = deck_dock.count_class(card_manager, CardClass::Giga);
-
-            if giga_count >= scene.deck_restrictions.giga_limit {
-                return Err(());
-            }
-        }
-        CardClass::Dark => {
-            let dark_count = deck_dock.count_class(card_manager, CardClass::Dark);
-
-            if dark_count >= scene.deck_restrictions.dark_limit {
-                return Err(());
-            }
-        }
-        _ => {}
+    let card_class = package.card_properties.card_class;
+    let class_limit = match card_class {
+        CardClass::Mega => Some(scene.deck_restrictions.mega_limit),
+        CardClass::Giga => Some(scene.deck_restrictions.giga_limit),
+        CardClass::Dark => Some(scene.deck_restrictions.dark_limit),
+        _ => None,
     };
+
+    if let Some(limit) = class_limit {
+        let class_count = deck_dock.count_class(card_manager, card_class);
+
+        if class_count >= limit {
+            let class_key = package.card_properties.card_class.translation_key();
+            let class_name = globals.translate(class_key);
+
+            let message_key = "deck-editor-reached-class-limit";
+            let message = globals.translate_with_args(
+                message_key,
+                vec![("class", class_name.into()), ("limit", limit.into())],
+            );
+
+            return Err(Some(message));
+        }
+    }
+
+    // check tags
+    let mut tag_validator = DeckTagValidator::from(&scene.deck_restrictions);
+
+    let new_package_iter = || {
+        std::iter::once(package).chain(
+            deck_dock
+                .card_items()
+                .flat_map(|item| card_manager.package(NAMESPACE, &item.card.package_id)),
+        )
+    };
+
+    // build tag limits
+    for package in new_package_iter() {
+        tag_validator.process_card_package(package);
+    }
+
+    // find tag conflicts
+    for package in new_package_iter() {
+        let card_properties = &package.card_properties;
+        let result = tag_validator.validate_card_properties(card_properties);
+
+        let Err(tag) = result else {
+            continue;
+        };
+
+        let Some(limit) = tag_validator.get_limit(tag) else {
+            log::error!("Failed tag limit test with no recorded limit?");
+            return Err(None);
+        };
+
+        let problem_package = tag_validator
+            .get_limit_source(tag)
+            .and_then(|id| card_manager.package(NAMESPACE, id))
+            .unwrap_or(package);
+
+        let message = globals.translate_with_args(
+            "deck-editor-reached-tag-limit",
+            vec![
+                ("card", (*problem_package.long_name).into()),
+                ("limit", limit.into()),
+                ("tag", tag.into()),
+            ],
+        );
+
+        return Err(Some(message));
+    }
 
     // search for an empty slot to insert the card into
     let deck_slots = &mut scene.deck_dock.card_slots;
@@ -1476,7 +1542,7 @@ fn transfer_to_deck(
     let empty_index = deck_slots
         .iter_mut()
         .position(|item| item.is_none())
-        .ok_or(())?;
+        .ok_or(None)?;
 
     deck_slots[empty_index] = Some(CardListItem {
         card: card_item.card.clone(),

@@ -227,8 +227,8 @@ impl Restrictions {
                 .any(|namespace| namespace_or_id.starts_with(namespace))
     }
 
-    pub fn base_deck_restrictions(&self) -> DeckRestrictions {
-        self.base_deck_restrictions.clone()
+    pub fn base_deck_restrictions(&self) -> &DeckRestrictions {
+        &self.base_deck_restrictions
     }
 
     pub fn card_ownership_enabled(&self) -> bool {

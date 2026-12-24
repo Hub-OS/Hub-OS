@@ -75,7 +75,7 @@ impl PlayerSetup {
         let globals = Globals::from_resources(game_io);
         let global_save = &globals.global_save;
         let restrictions = &globals.restrictions;
-        let mut deck_restrictions = restrictions.base_deck_restrictions();
+        let mut deck_restrictions = restrictions.base_deck_restrictions().clone();
 
         let player_package = global_save.player_package(game_io).unwrap();
         let player_package_info = &player_package.package_info;

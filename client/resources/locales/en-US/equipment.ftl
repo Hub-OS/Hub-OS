@@ -100,6 +100,14 @@ deck-editor-regular-card-deselect =
     Regular Chip
     settings released.
 
+deck-editor-reached-class-limit = Reached {$class} chip limit ({$limit}).
+deck-editor-reached-tag-limit =
+    { $limit ->
+        [0] {$card} can't be used with any {$tag} chip(s).
+        [1] {$card} can't be used with another {$tag} chip.
+       *[other] {$card} can be used with at most {$limit} {$tag} chips.
+    }
+
 deck-editor-equip-deck-question = Equip {$name}?
 
 character-select-scene-title = Navis

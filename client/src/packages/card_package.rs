@@ -3,7 +3,7 @@ use crate::CardRecipe;
 use crate::bindable::{CardClass, CardProperties};
 use crate::render::ui::{PackageListing, PackagePreviewData};
 use crate::render::{FrameTime, SpriteColorQueue};
-use crate::resources::{AssetManager, Globals, ResourcePaths};
+use crate::resources::{AssetManager, Globals, ResourcePaths, TagLimit};
 use framework::prelude::{GameIO, Sprite, Texture, UVec2, Vec2};
 use packets::structures::FileHash;
 use serde::Deserialize;
@@ -27,6 +27,7 @@ struct CardMeta {
     long_description: String,
     codes: Vec<String>,
     regular_allowed: Option<bool>,
+    tag_limits: Vec<TagLimit>,
     hidden: bool,
 
     // card properties
@@ -59,6 +60,7 @@ pub struct CardPackage {
     pub card_properties: CardProperties<Vec<String>, VecMap<String, CardPackageStatusDuration>>,
     pub default_codes: Vec<String>,
     pub regular_allowed: bool,
+    pub tag_limits: Vec<TagLimit>,
     pub hidden: bool,
     pub recipes: Vec<CardRecipe>,
     pub search_name: String,
@@ -216,6 +218,7 @@ impl Package for CardPackage {
             .regular_allowed
             .unwrap_or(card_class == CardClass::Standard);
 
+        // default limit based on card class
         package.card_properties.limit = meta.limit.unwrap_or_else(|| {
             if package.card_properties.card_class == CardClass::Recipe {
                 1
@@ -223,6 +226,8 @@ impl Package for CardPackage {
                 5
             }
         });
+
+        package.tag_limits = meta.tag_limits;
 
         package.search_name = package.card_properties.short_name.to_lowercase()
             + "\0"

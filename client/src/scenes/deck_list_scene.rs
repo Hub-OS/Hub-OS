@@ -1048,7 +1048,7 @@ impl DeckList {
         // deck validities
         let global_save = &globals.global_save;
         let restrictions = &globals.restrictions;
-        let mut deck_restrictions = restrictions.base_deck_restrictions();
+        let mut deck_restrictions = restrictions.base_deck_restrictions().clone();
 
         if let Some(player_package) = global_save.player_package(game_io) {
             let script_enabled = restrictions.validate_player(game_io, player_package);
