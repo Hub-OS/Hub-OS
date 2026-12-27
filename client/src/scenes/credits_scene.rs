@@ -52,6 +52,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
             "PlayerZero",
             "Professor Ztar",
             "Region Locking",
+            "SeitanTaisen",
             "Sefaia",
             "TeeJay",
             "Tim (Tchomp)",
