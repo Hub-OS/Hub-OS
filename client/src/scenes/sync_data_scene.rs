@@ -33,7 +33,8 @@ pub struct SyncDataScene {
     background: Background,
     scene_title: SceneTitle,
     frame: SubSceneFrame,
-    local_address_position: Vec2,
+    local_uuid_string: String,
+    local_uuid_position: Vec2,
     ui_input_tracker: UiInputTracker,
     list: ScrollableList,
     discovered: VecMap<SocketAddr, (Uuid, String)>,
@@ -80,7 +81,8 @@ impl SyncDataScene {
             frame: SubSceneFrame::new(game_io)
                 .with_top_bar(true)
                 .with_arms(true),
-            local_address_position: ui_animator.point_or_zero("LOCAL_ADDRESS"),
+            local_uuid_string: format_uuid(MulticastPacket::local_uuid()),
+            local_uuid_position: ui_animator.point_or_zero("LOCAL_ADDRESS"),
             ui_input_tracker: UiInputTracker::new(),
             list: ScrollableList::new(game_io, list_bounds, 15.0).with_children(
                 Self::generate_list_children(game_io, &event_sender, &discovered),
@@ -118,7 +120,7 @@ impl SyncDataScene {
         }
 
         struct Row {
-            address: String,
+            id: String,
             name: String,
         }
 
@@ -134,14 +136,14 @@ impl SyncDataScene {
                 text_style.bounds = bounds;
 
                 // draw address
-                let address_metrics = text_style.measure(&self.address);
-                text_style.bounds.x = bounds.right() - address_metrics.size.x;
-                text_style.draw(game_io, sprite_queue, &self.address);
+                let id_metrics = text_style.measure(&self.id);
+                text_style.bounds.x = bounds.right() - id_metrics.size.x;
+                text_style.draw(game_io, sprite_queue, &self.id);
 
                 // draw name
                 text_style.ellipsis = true;
                 text_style.bounds.x = bounds.x;
-                text_style.bounds.width -= address_metrics.size.x + text_style.measure(" ").size.x;
+                text_style.bounds.width -= id_metrics.size.x + text_style.measure(" ").size.x;
                 text_style.draw(game_io, sprite_queue, &self.name);
             }
 
@@ -155,8 +157,8 @@ impl SyncDataScene {
             .map(|(address, (uuid, name))| -> Box<dyn UiNode> {
                 let uuid = *uuid;
                 let row = Row {
+                    id: format_uuid(uuid),
                     name: name.clone(),
-                    address: address.to_string(),
                 };
 
                 Box::new(UiButton::new(row).on_activate({
@@ -387,7 +389,7 @@ impl SyncDataScene {
                     let globals = Globals::from_resources(game_io);
                     let question = globals.translate_with_args(
                         "sync-data-accept-sync-question",
-                        vec![("name", addr.to_string().into())],
+                        vec![("name", format_uuid(uuid).into())],
                     );
 
                     let interface = TextboxQuestion::new(game_io, question, move |accept| {
@@ -746,18 +748,14 @@ impl Scene for SyncDataScene {
         // draw list
         self.list.draw(game_io, &mut sprite_queue);
 
-        // draw local address
-        let globals = Globals::from_resources(game_io);
-        let network_details = globals.network.details();
-        let address = network_details.local_address().unwrap_or_default();
-
+        // draw uuid
         let mut text_style = TextStyle::new(game_io, FontName::Thick);
         text_style.shadow_color = TEXT_DARK_SHADOW_COLOR;
-        text_style.bounds.set_position(self.local_address_position);
+        text_style.bounds.set_position(self.local_uuid_position);
 
-        let metrics = text_style.measure(address);
+        let metrics = text_style.measure(&self.local_uuid_string);
         text_style.bounds.x -= metrics.size.x;
-        text_style.draw(game_io, &mut sprite_queue, address);
+        text_style.draw(game_io, &mut sprite_queue, &self.local_uuid_string);
 
         // draw textbox
         self.textbox.draw(game_io, &mut sprite_queue);
@@ -770,4 +768,10 @@ fn file_creation_time(metadata_result: std::io::Result<std::fs::Metadata>) -> Op
     let metadata = metadata_result.ok()?;
     let creation_instant = metadata.created().ok()?;
     Some(creation_instant.elapsed().ok()?.as_secs())
+}
+
+fn format_uuid(uuid: Uuid) -> String {
+    let mut s = uuid.to_string();
+    s.truncate(8);
+    s
 }
