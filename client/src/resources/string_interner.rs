@@ -18,6 +18,6 @@ impl StringInterner {
     }
 
     pub fn sweep(&mut self) {
-        self.strings.retain(|value| Arc::strong_count(&value) > 1);
+        self.strings.retain(|value| Arc::strong_count(value) > 1);
     }
 }
