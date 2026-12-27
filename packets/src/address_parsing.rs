@@ -4,7 +4,15 @@ use std::net::{IpAddr, Ipv6Addr, SocketAddr, SocketAddrV6};
 pub const DEFAULT_PORT: u16 = 7370;
 const DATA_SEPARATORS: [char; 3] = ['/', '?', '#'];
 
-pub async fn resolve_socket_addr(mut address: &str) -> Option<SocketAddr> {
+#[derive(Default, Clone)]
+pub struct ResolveAddrOptions {
+    pub ipv4_only: bool,
+}
+
+pub async fn resolve_socket_addr(
+    mut address: &str,
+    options: ResolveAddrOptions,
+) -> Option<SocketAddr> {
     address = strip_data(address);
 
     let (host, port_index) = if address.starts_with('[')
@@ -47,7 +55,9 @@ pub async fn resolve_socket_addr(mut address: &str) -> Option<SocketAddr> {
             socket_addr.set_port(DEFAULT_PORT);
         }
 
-        if let IpAddr::V4(ipv4_addr) = socket_addr.ip() {
+        if !options.ipv4_only
+            && let IpAddr::V4(ipv4_addr) = socket_addr.ip()
+        {
             let ip = IpAddr::V6(ipv4_addr.to_ipv6_mapped());
             socket_addr.set_ip(ip);
         }

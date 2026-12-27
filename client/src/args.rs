@@ -10,4 +10,6 @@ pub struct Args {
     pub record_rollbacks: bool,
     #[clap(long)]
     pub replay_rollbacks: bool,
+    #[clap(long)]
+    pub ipv4_only: bool,
 }
