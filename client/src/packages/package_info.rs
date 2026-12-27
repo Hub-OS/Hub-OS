@@ -10,7 +10,6 @@ pub struct ChildPackageInfo {
     pub path: String,
 }
 
-#[derive(Clone)]
 pub struct PackageInfo {
     pub id: PackageId,
     pub past_ids: Vec<PackageId>,

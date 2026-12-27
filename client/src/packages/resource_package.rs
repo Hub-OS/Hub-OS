@@ -15,7 +15,7 @@ struct ResourceMeta {
     preview_texture_path: String,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct ResourcePackage {
     pub package_info: PackageInfo,
     pub name: Arc<str>,

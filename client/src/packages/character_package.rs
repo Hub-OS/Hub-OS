@@ -3,7 +3,7 @@ use crate::render::ui::{PackageListing, PackagePreviewData};
 use crate::resources::StringInterner;
 use packets::structures::FileHash;
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct CharacterPackage {
     pub package_info: PackageInfo,
 }

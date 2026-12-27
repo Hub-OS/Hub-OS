@@ -18,7 +18,7 @@ struct EncounterMeta {
     tags: Vec<String>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct EncounterPackage {
     pub package_info: PackageInfo,
     pub name: Arc<str>,

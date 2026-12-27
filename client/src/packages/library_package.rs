@@ -23,7 +23,7 @@ struct LibraryMeta {
     tags: Vec<String>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct LibraryPackage {
     pub package_info: PackageInfo,
     pub name: Arc<str>,

@@ -154,7 +154,7 @@ struct ElementMeta {
     weaknesses: Vec<String>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct ElementPackage {
     pub package_info: PackageInfo,
     pub name: Arc<str>,

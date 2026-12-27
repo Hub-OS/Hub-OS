@@ -30,7 +30,7 @@ struct PlayerMeta {
     tags: Vec<String>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct PlayerPackage {
     pub package_info: PackageInfo,
     pub long_name: Arc<str>,

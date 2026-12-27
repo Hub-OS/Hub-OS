@@ -43,7 +43,7 @@ struct AugmentMeta {
     limit: Option<usize>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct AugmentPackage {
     pub package_info: PackageInfo,
     pub name: Arc<str>,

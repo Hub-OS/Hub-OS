@@ -25,7 +25,7 @@ struct StatusMeta {
     tags: Vec<String>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default)]
 pub struct StatusPackage {
     pub package_info: PackageInfo,
     pub icon_texture_path: Option<String>,
