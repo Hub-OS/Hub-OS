@@ -359,7 +359,21 @@ impl StatusDirector {
             }
 
             if let Some(callback) = registry.status_constructor(hit_flag) {
-                callbacks.push(callback.bind((id, reapplied)));
+                callbacks.push(BattleCallback::new(
+                    move |game_io, resources, simulation, ()| {
+                        let Ok(living) = simulation.entities.query_one_mut::<&Living>(id.into())
+                        else {
+                            return;
+                        };
+
+                        if living.status_director.remaining_status_time(hit_flag) <= 0 {
+                            // avoid running the constructor for a removed status
+                            return;
+                        }
+
+                        callback.call(game_io, resources, simulation, (id, reapplied));
+                    },
+                ));
             }
 
             // call registered status callbacks
