@@ -3,6 +3,5 @@ category = "element"
 id = "dev.hubos.Elements.06.Break"
 name = "Break"
 icon_texture_path = "icon.png"
-preview_texture_path = "preview.png"
 element_name = "Break"
 weaknesses = ["Cursor"]

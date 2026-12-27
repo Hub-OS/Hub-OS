@@ -3,6 +3,5 @@ category = "element"
 id = "dev.hubos.Elements.07.Cursor"
 name = "Cursor"
 icon_texture_path = "icon.png"
-preview_texture_path = "preview.png"
 element_name = "Cursor"
 weaknesses = ["Wind"]
