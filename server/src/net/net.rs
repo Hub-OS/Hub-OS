@@ -2749,7 +2749,7 @@ impl Net {
 
         smol::spawn(async move {
             if let Some(socket_address) =
-                packets::address_parsing::resolve_socket_addr(&address).await
+                packets::address_parsing::resolve_socket_addr(&address, Default::default()).await
             {
                 message_sender
                     .send(ThreadMessage::PollServer {
@@ -2769,7 +2769,7 @@ impl Net {
 
         smol::spawn(async move {
             if let Some(socket_address) =
-                packets::address_parsing::resolve_socket_addr(&address).await
+                packets::address_parsing::resolve_socket_addr(&address, Default::default()).await
             {
                 message_sender
                     .send(ThreadMessage::MessageServer {

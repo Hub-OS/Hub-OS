@@ -3,6 +3,7 @@ use crate::structures::{DenseSlotMap, GenerationalIndex};
 use framework::math::Instant;
 use framework::prelude::async_sleep;
 use futures::StreamExt;
+use packets::address_parsing::ResolveAddrOptions;
 use packets::{
     ClientPacket, MULTICAST_ADDR, MULTICAST_PORT, MULTICAST_V4, MulticastPacket,
     MulticastPacketWrapper, NetplayPacket, PacketChannels, Reliability, SERVER_TICK_RATE,
@@ -86,6 +87,7 @@ pub struct Network {
     socket: Arc<UdpSocket>,
     sender: flume::Sender<Event>,
     network_details: Arc<NetworkDetails>,
+    resolve_addr_options: ResolveAddrOptions,
 }
 
 impl Network {
@@ -103,24 +105,30 @@ impl Network {
         });
 
         // regular socket
-        let socket = socket2::Socket::new(
-            socket2::Domain::IPV6,
-            socket2::Type::DGRAM,
-            Some(socket2::Protocol::UDP),
-        )
-        .unwrap();
+        let socket = if args.ipv4_only {
+            UdpSocket::bind("0.0.0.0:0").unwrap()
+        } else {
+            let socket = socket2::Socket::new(
+                socket2::Domain::IPV6,
+                socket2::Type::DGRAM,
+                Some(socket2::Protocol::UDP),
+            )
+            .unwrap();
 
-        // disable ipv6 only to allow connection to IPv4 servers
-        if let Err(err) = socket.set_only_v6(false) {
-            log::warn!(
-                "Failed to disable IPV6_V6ONLY, you may be unable to connect to IPv4 servers: {err:?}"
-            );
-        }
+            // disable ipv6 only to allow connection to IPv4 servers
+            if let Err(err) = socket.set_only_v6(false) {
+                log::warn!(
+                    "Failed to disable IPV6_V6ONLY, you may be unable to connect to IPv4 servers: {err:?}"
+                );
+            }
 
-        let addr = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, 0, 0, 0);
-        socket.bind(&addr.into()).unwrap();
+            let addr = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, 0, 0, 0);
+            socket.bind(&addr.into()).unwrap();
 
-        let socket = Arc::new(UdpSocket::from(socket));
+            UdpSocket::from(socket)
+        };
+
+        let socket = Arc::new(socket);
 
         if let Err(err) = socket.take_error() {
             log::warn!("UdpSocket error: {err:?}");
@@ -145,6 +153,9 @@ impl Network {
             socket,
             sender,
             network_details,
+            resolve_addr_options: ResolveAddrOptions {
+                ipv4_only: args.ipv4_only,
+            },
         }
     }
 
@@ -158,9 +169,14 @@ impl Network {
         address: String,
     ) -> impl Future<Output = Option<(NetplayPacketSender, NetplayPacketReceiver)>> + use<> {
         let event_sender = self.sender.clone();
+        let resolve_addr_options = self.resolve_addr_options.clone();
 
         async move {
-            let addr = packets::address_parsing::resolve_socket_addr(address.as_str()).await?;
+            let addr = packets::address_parsing::resolve_socket_addr(
+                address.as_str(),
+                resolve_addr_options,
+            )
+            .await?;
 
             let (sender, receiver) = flume::bounded(1);
 
@@ -183,9 +199,14 @@ impl Network {
         address: String,
     ) -> impl Future<Output = Option<(ClientPacketSender, ServerPacketReceiver)>> + use<> {
         let event_sender = self.sender.clone();
+        let resolve_addr_options = self.resolve_addr_options.clone();
 
         async move {
-            let addr = packets::address_parsing::resolve_socket_addr(address.as_str()).await?;
+            let addr = packets::address_parsing::resolve_socket_addr(
+                address.as_str(),
+                resolve_addr_options,
+            )
+            .await?;
 
             let (sender, receiver) = flume::unbounded();
 
@@ -206,9 +227,14 @@ impl Network {
         address: String,
     ) -> impl Future<Output = Option<(SyncDataPacketSender, SyncDataPacketReceiver)>> + use<> {
         let event_sender = self.sender.clone();
+        let resolve_addr_options = self.resolve_addr_options.clone();
 
         async move {
-            let addr = packets::address_parsing::resolve_socket_addr(address.as_str()).await?;
+            let addr = packets::address_parsing::resolve_socket_addr(
+                address.as_str(),
+                resolve_addr_options,
+            )
+            .await?;
 
             let (sender, receiver) = flume::unbounded();
 
