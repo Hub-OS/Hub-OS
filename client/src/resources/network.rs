@@ -5,13 +5,13 @@ use framework::prelude::async_sleep;
 use futures::StreamExt;
 use packets::address_parsing::ResolveAddrOptions;
 use packets::{
-    ClientPacket, MULTICAST_ADDR, MULTICAST_PORT, MULTICAST_V4, MulticastPacket,
+    ClientPacket, MULTICAST_PORT, MULTICAST_V4, MULTICAST_V4_ADDR, MulticastPacket,
     MulticastPacketWrapper, NetplayPacket, PacketChannels, Reliability, SERVER_TICK_RATE,
     SERVER_TICK_RATE_F, ServerPacket, SyncDataPacket, deserialize,
 };
 use std::collections::HashMap;
 use std::future::Future;
-use std::net::{Ipv6Addr, SocketAddr, SocketAddrV6, UdpSocket};
+use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6, UdpSocket};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -58,6 +58,7 @@ pub struct NetworkDetails {
     per_sec_down: AtomicUsize,
     total_up: AtomicUsize,
     total_down: AtomicUsize,
+    ipv4_only: bool,
 }
 
 impl NetworkDetails {
@@ -94,60 +95,22 @@ impl Network {
     pub fn new(args: &Args) -> Self {
         let (sender, receiver) = flume::unbounded();
 
-        let network_details = Arc::new(NetworkDetails::default());
-
-        // multicast listener
-        std::thread::spawn({
-            let sender = sender.clone();
-            let network_details = network_details.clone();
-
-            move || multicast_listener(sender, network_details)
+        let network_details = Arc::new(NetworkDetails {
+            ipv4_only: args.ipv4_only,
+            ..Default::default()
         });
 
-        // regular socket
-        let socket = if args.ipv4_only {
-            UdpSocket::bind("0.0.0.0:0").unwrap()
-        } else {
-            let socket = socket2::Socket::new(
-                socket2::Domain::IPV6,
-                socket2::Type::DGRAM,
-                Some(socket2::Protocol::UDP),
-            )
-            .unwrap();
-
-            // disable ipv6 only to allow connection to IPv4 servers
-            if let Err(err) = socket.set_only_v6(false) {
-                log::warn!(
-                    "Failed to disable IPV6_V6ONLY, you may be unable to connect to IPv4 servers: {err:?}"
-                );
-            }
-
-            let addr = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, 0, 0, 0);
-            socket.bind(&addr.into()).unwrap();
-
-            UdpSocket::from(socket)
-        };
-
+        // create socket
+        let socket = create_socket(args, 0).unwrap();
         let socket = Arc::new(socket);
 
-        if let Err(err) = socket.take_error() {
-            log::warn!("UdpSocket error: {err:?}");
+        // create threads
+        create_event_thread(socket.clone(), receiver, network_details.clone(), args);
+        create_socket_thread(socket.clone(), sender.clone());
+
+        if let Err(err) = create_multicast_thread(args, sender.clone(), network_details.clone()) {
+            log::warn!("Failed to join multicast group for data sync: {err:?}");
         }
-
-        std::thread::spawn({
-            let sender = sender.clone();
-            let socket = socket.clone();
-
-            move || socket_listener(socket, sender)
-        });
-
-        std::thread::spawn({
-            let network_details = network_details.clone();
-            let listener =
-                EventListener::new(socket.clone(), receiver, args.send_budget, network_details);
-
-            move || listener.run()
-        });
 
         Self {
             socket,
@@ -306,54 +269,98 @@ impl Network {
     }
 }
 
-fn socket_listener(socket: Arc<UdpSocket>, packet_sender: flume::Sender<Event>) {
-    let mut buffer = vec![0; 100000];
+fn create_socket(args: &Args, port: u16) -> anyhow::Result<UdpSocket> {
+    let socket = if args.ipv4_only {
+        let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
+        UdpSocket::bind(addr)?
+    } else {
+        let socket = socket2::Socket::new(
+            socket2::Domain::IPV6,
+            socket2::Type::DGRAM,
+            Some(socket2::Protocol::UDP),
+        )?;
 
-    while !packet_sender.is_disconnected() {
-        let (addr, bytes) = match socket.recv_from(&mut buffer) {
-            Ok((len, addr)) => (addr, &buffer[..len]),
-            _ => continue,
-        };
-
-        let _ = packet_sender.send(Event::ReceivedPacket(addr, Instant::now(), bytes.to_vec()));
-    }
-}
-
-fn multicast_listener(packet_sender: flume::Sender<Event>, network_details: Arc<NetworkDetails>) {
-    use std::net::{Ipv4Addr, UdpSocket};
-
-    let socket = match UdpSocket::bind(format!("0.0.0.0:{MULTICAST_PORT}")) {
-        Ok(socket) => socket,
-        Err(err) => {
-            log::warn!("Failed to join multicast group for data sync: {err:?}");
-            return;
+        // disable ipv6 only to allow connection to IPv4 servers
+        if let Err(err) = socket.set_only_v6(false) {
+            log::warn!(
+                "Failed to disable IPV6_V6ONLY, you may be unable to connect to IPv4 servers: {err:?}"
+            );
         }
+
+        let addr: SocketAddrV6 = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, port, 0, 0);
+        socket.bind(&addr.into())?;
+
+        UdpSocket::from(socket)
     };
 
-    if let Err(err) = socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED) {
-        log::warn!("Failed to join multicast group for data sync: {err:?}");
-        return;
+    if let Err(err) = socket.take_error() {
+        log::warn!("UdpSocket error: {err:?}");
     }
 
-    let mut buffer = vec![0; 100000];
-    let mut local_address_set = false;
+    Ok(socket)
+}
 
-    while !packet_sender.is_disconnected() {
-        let (addr, bytes) = match socket.recv_from(&mut buffer) {
-            Ok((len, addr)) => (addr, &buffer[..len]),
-            _ => continue,
-        };
+fn create_socket_thread(socket: Arc<UdpSocket>, packet_sender: flume::Sender<Event>) {
+    std::thread::spawn(move || {
+        let mut buffer = vec![0; 100000];
 
-        if let Ok(wrapped_packet) = packets::deserialize::<MulticastPacketWrapper>(bytes) {
-            if wrapped_packet.is_compatible() {
-                let event = Event::ReceivedMulticastPacket(addr, wrapped_packet.data, bytes.len());
-                let _ = packet_sender.send(event);
-            } else if !local_address_set && wrapped_packet.uuid == MulticastPacket::local_uuid() {
-                let _ = network_details.local_address.set(addr.to_string());
-                local_address_set = true;
+        while !packet_sender.is_disconnected() {
+            let (addr, bytes) = match socket.recv_from(&mut buffer) {
+                Ok((len, addr)) => (addr, &buffer[..len]),
+                _ => continue,
+            };
+
+            let _ = packet_sender.send(Event::ReceivedPacket(addr, Instant::now(), bytes.to_vec()));
+        }
+    });
+}
+
+fn create_multicast_thread(
+    args: &Args,
+    packet_sender: flume::Sender<Event>,
+    network_details: Arc<NetworkDetails>,
+) -> anyhow::Result<()> {
+    use std::net::Ipv4Addr;
+
+    let socket = create_socket(args, MULTICAST_PORT)?;
+    socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
+
+    std::thread::spawn(move || {
+        let mut buffer = vec![0; 100000];
+        let mut local_address_set = false;
+
+        while !packet_sender.is_disconnected() {
+            let (addr, bytes) = match socket.recv_from(&mut buffer) {
+                Ok((len, addr)) => (addr, &buffer[..len]),
+                _ => continue,
+            };
+
+            if let Ok(wrapped_packet) = packets::deserialize::<MulticastPacketWrapper>(bytes) {
+                if wrapped_packet.is_compatible() {
+                    let event =
+                        Event::ReceivedMulticastPacket(addr, wrapped_packet.data, bytes.len());
+                    let _ = packet_sender.send(event);
+                } else if !local_address_set && wrapped_packet.uuid == MulticastPacket::local_uuid()
+                {
+                    let _ = network_details.local_address.set(addr.to_string());
+                    local_address_set = true;
+                }
             }
         }
-    }
+    });
+
+    Ok(())
+}
+
+fn create_event_thread(
+    socket: Arc<UdpSocket>,
+    receiver: flume::Receiver<Event>,
+    network_details: Arc<NetworkDetails>,
+    args: &Args,
+) {
+    let listener = EventListener::new(socket.clone(), receiver, args.send_budget, network_details);
+
+    std::thread::spawn(move || listener.run());
 }
 
 struct Connection {
@@ -499,7 +506,10 @@ impl EventListener {
             Event::SendingMulticastPacket(body) => {
                 let bytes = packets::serialize(MulticastPacketWrapper::new(body));
                 self.bytes_up += bytes.len();
-                let _ = self.socket.send_to(&bytes, MULTICAST_ADDR);
+
+                let addr = MULTICAST_V4_ADDR;
+
+                let _ = self.socket.send_to(&bytes, addr);
             }
             Event::ReceivedPacket(addr, time, body) => {
                 self.bytes_down += body.len();
