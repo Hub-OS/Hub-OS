@@ -52,6 +52,7 @@ impl From<PackageResponse> for PackageListing {
             "library" => PackagePreviewData::Library,
             "pack" => PackagePreviewData::Pack,
             "resource" => PackagePreviewData::Resource,
+            "element" => PackagePreviewData::Element,
             "status" => PackagePreviewData::Status,
             "tile_state" => PackagePreviewData::TileState,
             _ => PackagePreviewData::Unknown,
