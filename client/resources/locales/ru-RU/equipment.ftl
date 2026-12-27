@@ -87,6 +87,13 @@ deck-editor-regular-card-select =
 deck-editor-regular-card-deselect =
     Первый чип
     сброшен.
+deck-editor-reached-class-limit = Reached { $class } chip limit ({ $limit }).
+deck-editor-reached-tag-limit =
+    { $limit ->
+        [0] { $card } can't be used with any { $tag } chip(s).
+        [1] { $card } can't be used with another { $tag } chip.
+       *[other] { $card } can be used with at most { $limit } { $tag } chips.
+    }
 deck-editor-equip-deck-question = Экипировать { $name }?
 character-select-scene-title = Нави
 character-select-locked-character = Заблокировано сервером или набором правил.
