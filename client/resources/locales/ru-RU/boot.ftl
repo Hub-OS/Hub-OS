@@ -5,6 +5,7 @@ boot-loading-card-mods = Загрузка чипов
 boot-loading-encounter-mods = Загрузка битв
 boot-loading-character-mods = Загрузка врагов
 boot-loading-augment-mods = Загрузка расширений
+boot-loading-element-mods = Loading Elements
 boot-loading-status-mods = Загрузка статусов
 boot-loading-tile-state-mods = Загрузка типов клеток
 boot-loading-library-mods = Загрузка библиотек
