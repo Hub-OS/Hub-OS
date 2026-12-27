@@ -269,7 +269,7 @@ impl Network {
     }
 }
 
-fn create_socket(args: &Args, port: u16) -> anyhow::Result<UdpSocket> {
+fn create_socket(args: &Args, port: u16) -> std::io::Result<UdpSocket> {
     let socket = if args.ipv4_only {
         let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
         UdpSocket::bind(addr)?
@@ -319,7 +319,7 @@ fn create_multicast_thread(
     args: &Args,
     packet_sender: flume::Sender<Event>,
     network_details: Arc<NetworkDetails>,
-) -> anyhow::Result<()> {
+) -> std::io::Result<()> {
     use std::net::Ipv4Addr;
 
     let socket = create_socket(args, MULTICAST_PORT)?;
