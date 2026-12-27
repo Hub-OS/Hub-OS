@@ -108,7 +108,7 @@ impl Network {
         create_event_thread(socket.clone(), receiver, network_details.clone(), args);
         create_socket_thread(socket.clone(), sender.clone());
 
-        if let Err(err) = create_multicast_thread(args, sender.clone(), network_details.clone()) {
+        if let Err(err) = create_multicast_thread(sender.clone(), network_details.clone()) {
             log::warn!("Failed to join multicast group for data sync: {err:?}");
         }
 
@@ -316,13 +316,13 @@ fn create_socket_thread(socket: Arc<UdpSocket>, packet_sender: flume::Sender<Eve
 }
 
 fn create_multicast_thread(
-    args: &Args,
     packet_sender: flume::Sender<Event>,
     network_details: Arc<NetworkDetails>,
 ) -> std::io::Result<()> {
     use std::net::Ipv4Addr;
 
-    let socket = create_socket(args, MULTICAST_PORT)?;
+    let bind_addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, MULTICAST_PORT);
+    let socket = UdpSocket::bind(bind_addr)?;
     socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
 
     std::thread::spawn(move || {
