@@ -1,4 +1,4 @@
-use crate::packages::PackageNamespace;
+use crate::packages::{ElementName, PackageNamespace};
 use crate::render::ui::{ElementSprite, FontName, ImmutableUiNode, PackagePreviewData, TextStyle};
 use crate::render::{Animator, SpriteColorQueue};
 use crate::requests::PackageResponse;
@@ -26,14 +26,14 @@ impl From<PackageResponse> for PackageListing {
     fn from(mut meta: PackageResponse) -> Self {
         let preview_data = match meta.package.category.as_str() {
             "player" => PackagePreviewData::Player {
-                element: meta.package.element,
+                element: ElementName::new_non_interned(&meta.package.element),
                 health: meta.package.health,
             },
             "card" => PackagePreviewData::Card {
                 class: meta.package.card_class,
                 codes: meta.package.codes,
-                element: meta.package.element,
-                secondary_element: meta.package.secondary_element,
+                element: ElementName::new_non_interned(&meta.package.element),
+                secondary_element: ElementName::new_non_interned(&meta.package.secondary_element),
                 damage: meta.package.damage,
                 can_boost: meta.package.can_boost,
             },
@@ -67,6 +67,7 @@ impl From<PackageResponse> for PackageListing {
         extend_dependencies(PackageCategory::Encounter, meta.dependencies.encounters);
         extend_dependencies(PackageCategory::Card, meta.dependencies.cards);
         extend_dependencies(PackageCategory::Library, meta.dependencies.libraries);
+        extend_dependencies(PackageCategory::Element, meta.dependencies.elements);
         extend_dependencies(PackageCategory::Status, meta.dependencies.statuses);
         extend_dependencies(PackageCategory::TileState, meta.dependencies.tile_states);
         extend_dependencies(PackageCategory::Player, meta.dependencies.players);
@@ -114,20 +115,20 @@ impl ImmutableUiNode for PackageListing {
                 let mut position = bounds.top_right();
 
                 // draw secondary element
-                let mut sprite = ElementSprite::new(game_io, *secondary_element);
-                let element_size = sprite.size();
-                position.x -= element_size.x;
+                let mut sprite = ElementSprite::new_from_local(game_io, secondary_element);
+                let element_width = ElementSprite::SIZE.x;
+                position.x -= element_width;
                 position.y -= 1.0;
 
                 sprite.set_position(position);
-                sprite_queue.draw_sprite(&sprite);
+                sprite.draw(game_io, sprite_queue);
 
                 // draw element
-                let mut sprite = ElementSprite::new(game_io, *element);
-                position.x -= element_size.x + 1.0;
+                let mut sprite = ElementSprite::new_from_local(game_io, element);
+                position.x -= element_width + 1.0;
                 sprite.set_position(position);
 
-                sprite_queue.draw_sprite(&sprite);
+                sprite.draw(game_io, sprite_queue);
 
                 // draw damage
                 if *damage != 0 {
@@ -147,19 +148,19 @@ impl ImmutableUiNode for PackageListing {
                     used_x += damage_space.x;
                 }
 
-                used_x += sprite.size().x * 2.0;
+                used_x += element_width * 2.0;
             }
             PackagePreviewData::Player { element, .. } => {
                 let category_sprite = create_category_sprite(game_io, bounds, "PLAYER");
                 sprite_queue.draw_sprite(&category_sprite);
 
-                let mut element_sprite = ElementSprite::new(game_io, *element);
+                let mut element_sprite = ElementSprite::new_from_local(game_io, element);
                 let mut element_position = category_sprite.position();
-                element_position.x -= element_sprite.size().x + 1.0;
+                element_position.x -= ElementSprite::SIZE.x + 1.0;
                 element_sprite.set_position(element_position);
-                sprite_queue.draw_sprite(&element_sprite);
+                element_sprite.draw(game_io, sprite_queue);
 
-                used_x += element_sprite.size().x + 1.0 + category_sprite.size().x;
+                used_x += ElementSprite::SIZE.x + 1.0 + category_sprite.size().x;
             }
             PackagePreviewData::Augment { shape, slot, .. } => {
                 let mut offset = Vec2::ZERO;

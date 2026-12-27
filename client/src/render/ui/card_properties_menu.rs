@@ -1,5 +1,5 @@
 use crate::bindable::CardClass;
-use crate::bindable::Element;
+use crate::packages::ElementName;
 use crate::packages::PackageNamespace;
 use crate::render::ui::*;
 use crate::render::*;
@@ -9,19 +9,17 @@ use indexmap::IndexMap;
 use packets::structures::PackageId;
 use std::collections::HashSet;
 use std::sync::Arc;
-use strum::EnumCount;
-use strum::IntoEnumIterator;
 
 const ITEM_W: f32 = 14.0;
 const ITEM_H: f32 = 14.0;
 const PADDING: Vec2 = Vec2::new(0.0, 3.0);
-const COLS: usize = Element::COUNT;
+const COLS: usize = 11;
 const ROWS: usize = 5;
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub enum CardPropertyFilter {
     CardClass(CardClass),
-    Element(Element),
+    Element(ElementName),
     HitFlag {
         id: PackageId,
         flag_name: Arc<str>,
@@ -46,11 +44,23 @@ const STATIC_PROPERTIES: &[CardPropertyFilter] = &[
     CardPropertyFilter::Conceal,
 ];
 
+struct ElementItem {
+    name: Arc<str>,
+    element_name: ElementName,
+    icon: ElementSprite,
+}
+
 struct StatusItem {
     id: PackageId,
     flag_name: Arc<str>,
     name: Arc<str>,
     icon: Sprite,
+}
+
+enum ItemBlock {
+    Static,
+    Elements,
+    Statuses,
 }
 
 pub struct CardPropertiesMenu {
@@ -66,6 +76,7 @@ pub struct CardPropertiesMenu {
     hovered_item: Option<CardPropertyFilter>,
     hovered_text: String,
     applied_filters: HashSet<CardPropertyFilter>,
+    elements: Vec<ElementItem>,
     statuses: Vec<StatusItem>,
     open: bool,
 }
@@ -75,6 +86,22 @@ impl CardPropertiesMenu {
         let globals = Globals::from_resources(game_io);
         let assets = &globals.assets;
 
+        // elements
+        let globals = Globals::from_resources(game_io);
+        let element_packages = globals
+            .element_map
+            .element_packages_sorted(&globals.element_packages);
+
+        let elements = element_packages
+            .into_iter()
+            .map(|package| ElementItem {
+                name: package.name.clone(),
+                element_name: package.element_name.clone(),
+                icon: ElementSprite::new(game_io, &package.icon_texture_path),
+            })
+            .collect();
+
+        // statuses
         let mut statuses = IndexMap::new();
 
         const CONSISTENT: &[(&str, &str)] = &[
@@ -188,6 +215,7 @@ impl CardPropertiesMenu {
             hovered_item: None,
             hovered_text: Default::default(),
             applied_filters: Default::default(),
+            elements,
             statuses: statuses.into_values().collect(),
             open: false,
         }
@@ -243,10 +271,12 @@ impl CardPropertiesMenu {
             .handle_vertical_input(ui_input_tracker);
 
         if prev_v_index != self.v_scroll_tracker.selected_index() {
-            let total_items = match self.v_scroll_tracker.selected_index() {
-                0 => STATIC_PROPERTIES.len(),
-                1 => Element::COUNT,
-                row => (self.statuses.len() - (row - 2) * COLS).min(COLS),
+            let (block, block_row) = self.resolve_block(self.v_scroll_tracker.selected_index());
+
+            let total_items = match block {
+                ItemBlock::Static => STATIC_PROPERTIES.len(),
+                ItemBlock::Elements => (self.elements.len() - block_row * COLS).min(COLS),
+                ItemBlock::Statuses => (self.statuses.len() - block_row * COLS).min(COLS),
             };
 
             self.h_scroll_tracker.set_total_items(total_items);
@@ -285,16 +315,44 @@ impl CardPropertiesMenu {
         }
     }
 
+    fn resolve_block(&self, mut row: usize) -> (ItemBlock, usize) {
+        if row == 0 {
+            return (ItemBlock::Static, 0);
+        }
+
+        // negate static row
+        row -= 1;
+
+        // check if we're in elements
+        let element_rows = self.elements.len().div_ceil(COLS);
+
+        if row < element_rows {
+            return (ItemBlock::Elements, row);
+        }
+
+        // negate element rows as we've moved past
+        row -= element_rows;
+
+        // statuses
+        (ItemBlock::Statuses, row)
+    }
+
     fn resolve_hovered_item(&mut self, game_io: &GameIO) {
-        self.hovered_item = match self.v_scroll_tracker.selected_index() {
-            0 => STATIC_PROPERTIES
+        let (block, block_row) = self.resolve_block(self.v_scroll_tracker.selected_index());
+        self.hovered_item = match block {
+            ItemBlock::Static => STATIC_PROPERTIES
                 .get(self.h_scroll_tracker.selected_index())
                 .cloned(),
-            1 => Element::iter()
-                .nth(self.h_scroll_tracker.selected_index())
-                .map(CardPropertyFilter::Element),
-            row => {
-                let i = (row - 2) * COLS + self.h_scroll_tracker.selected_index();
+            ItemBlock::Elements => {
+                let i = block_row * COLS + self.h_scroll_tracker.selected_index();
+
+                self.elements
+                    .get(i)
+                    .map(|element| CardPropertyFilter::Element(element.element_name.clone()))
+            }
+            ItemBlock::Statuses => {
+                let i = block_row * COLS + self.h_scroll_tracker.selected_index();
+
                 self.statuses.get(i).map(|s| CardPropertyFilter::HitFlag {
                     id: s.id.clone(),
                     name: s.name.clone(),
@@ -312,8 +370,18 @@ impl CardPropertiesMenu {
                 CardPropertyFilter::CardClass(card_class) => {
                     globals.translate(card_class.translation_key())
                 }
-                CardPropertyFilter::Element(element) => {
-                    globals.translate(element.translation_key())
+                CardPropertyFilter::Element(element_name) => {
+                    let element_str = element_name.as_lowercase_str();
+                    let translation_key = format!("element-{element_str}");
+
+                    globals.try_translate(&translation_key).unwrap_or_else(|| {
+                        globals
+                            .element_map
+                            .get_local_package(&globals.element_packages, element_name)
+                            .map(|package| &*package.element_sensitive_name)
+                            .unwrap_or(element_str)
+                            .to_string()
+                    })
                 }
                 CardPropertyFilter::HitFlag { name, .. } => name.to_string(),
                 CardPropertyFilter::Chargeable => {
@@ -347,8 +415,10 @@ impl CardPropertiesMenu {
         let mut item_position = top_left;
 
         for row in self.v_scroll_tracker.view_range() {
-            match row {
-                0 => {
+            let (block, block_row) = self.resolve_block(row);
+
+            match block {
+                ItemBlock::Static => {
                     for filter in STATIC_PROPERTIES {
                         let state = match filter {
                             CardPropertyFilter::CardClass(CardClass::Standard) => "STANDARD_MINI",
@@ -385,14 +455,17 @@ impl CardPropertiesMenu {
                         item_position.x += ITEM_W;
                     }
                 }
-                1 => {
-                    for element in Element::iter() {
-                        let mut sprite = ElementSprite::new(game_io, element);
+                ItemBlock::Elements => {
+                    let start = block_row * COLS;
+                    let end = self.elements.len().min(start + COLS);
+
+                    for element in &mut self.elements[start..end] {
+                        let sprite = &mut element.icon;
                         sprite.set_position(item_position);
-                        sprite_queue.draw_sprite(&sprite);
+                        sprite.draw(game_io, sprite_queue);
 
                         // render selection frame
-                        let key = CardPropertyFilter::Element(element);
+                        let key = CardPropertyFilter::Element(element.element_name.clone());
 
                         if self.applied_filters.contains(&key) {
                             self.selection_frame_sprite.set_position(item_position);
@@ -402,8 +475,8 @@ impl CardPropertiesMenu {
                         item_position.x += ITEM_W;
                     }
                 }
-                _ => {
-                    let start = (row - 2) * COLS;
+                ItemBlock::Statuses => {
+                    let start = block_row * COLS;
                     let end = self.statuses.len().min(start + COLS);
 
                     for item in &mut self.statuses[start..end] {

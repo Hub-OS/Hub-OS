@@ -77,7 +77,7 @@ impl RepoPackageUpdater {
         self.queue_position
     }
 
-    pub fn begin<I>(&mut self, game_io: &GameIO, into_iter: I)
+    pub fn begin<I>(&mut self, game_io: &mut GameIO, into_iter: I)
     where
         I: IntoIterator<Item = PackageId>,
     {
@@ -181,12 +181,12 @@ impl RepoPackageUpdater {
         }
     }
 
-    fn request_next_listing(&mut self, game_io: &GameIO) {
+    fn request_next_listing(&mut self, game_io: &mut GameIO) {
         self.queue_position += 1;
         self.request_listing(game_io);
     }
 
-    fn request_listing(&mut self, game_io: &GameIO) {
+    fn request_listing(&mut self, game_io: &mut GameIO) {
         let Some(id) = self.queue.get(self.queue_position) else {
             self.cancel_unsatisfied_installs();
             self.download_package(game_io);
@@ -239,9 +239,9 @@ impl RepoPackageUpdater {
             .retain(|meta| !self.cancelled_installs.contains(&meta.new_id));
     }
 
-    fn download_package(&mut self, game_io: &GameIO) {
+    fn download_package(&mut self, game_io: &mut GameIO) {
         let Some(meta) = self.install_required.get(self.install_position) else {
-            self.complete();
+            self.complete(game_io);
             return;
         };
 
@@ -314,7 +314,11 @@ impl RepoPackageUpdater {
         self.download_package(game_io);
     }
 
-    fn complete(&mut self) {
+    fn complete(&mut self, game_io: &mut GameIO) {
+        let globals = Globals::from_resources_mut(game_io);
+        globals.element_map.rebuild(&globals.element_packages);
+        globals.string_interner.sweep();
+
         self.status = if self.cancelled_installs.is_empty() {
             UpdateStatus::Success
         } else {

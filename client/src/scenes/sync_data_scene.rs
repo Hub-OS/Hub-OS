@@ -637,7 +637,9 @@ impl SyncDataScene {
                         "sync-data-complete-message"
                     };
 
-                    let globals = Globals::from_resources(game_io);
+                    let globals = Globals::from_resources_mut(game_io);
+                    globals.element_map.rebuild(&globals.element_packages);
+                    globals.string_interner.sweep();
 
                     let message = globals.translate(message_key);
                     let interface = TextboxMessage::new(message);

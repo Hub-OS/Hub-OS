@@ -1,4 +1,4 @@
-use crate::bindable::{Element, HitFlag, HitFlags, HitProperties, IntangibleRule};
+use crate::bindable::{HitFlag, HitFlags, HitProperties, IntangibleRule};
 use crate::render::FrameTime;
 
 use super::BattleCallback;
@@ -9,7 +9,7 @@ pub struct Intangibility {
     deactivate_callback: Option<BattleCallback>,
     remaining_duration: FrameTime,
     hit_weaknesses: HitFlags,
-    element_weaknesses: Vec<Element>,
+    element_weaknesses: Vec<usize>,
     retangible: bool,
 }
 

@@ -200,7 +200,7 @@ impl FullCard {
                     }
                 } else {
                     let card_preview = CardPreview::new(card, self.preview_position, scale);
-                    card_preview.draw(game_io, sprite_queue);
+                    card_preview.draw_local(game_io, sprite_queue);
                 }
             }
 

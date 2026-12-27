@@ -1,4 +1,4 @@
-use crate::bindable::{Element, SpriteColorMode};
+use crate::bindable::SpriteColorMode;
 use crate::packages::{Package, PackageId, PackageNamespace, PlayerPackage};
 use crate::render::ui::{
     ContextMenu, ElementSprite, FontName, PlayerHealthUi, SceneTitle, ScrollTracker, SubSceneFrame,
@@ -51,7 +51,7 @@ pub struct CharacterSelectScene {
     frame: SubSceneFrame,
     preview_sprite: Sprite,
     health_ui: PlayerHealthUi,
-    element_sprite: Sprite,
+    element_sprite: ElementSprite,
     name_position: Vec2,
     cursor_sprite: Sprite,
     cursor_animator: Animator,
@@ -93,7 +93,7 @@ impl CharacterSelectScene {
         health_ui.snap_health(player_package.health);
 
         // element_sprite
-        let mut element_sprite = ElementSprite::new(game_io, player_package.element);
+        let mut element_sprite = ElementSprite::new_from_local(game_io, &player_package.element);
         element_sprite.set_position(ui_animator.point_or_zero("ELEMENT"));
 
         // name_position
@@ -273,7 +273,7 @@ impl CharacterSelectScene {
             self.preview_sprite.set_frame(Rect::ZERO);
             self.health_ui.set_health(0);
 
-            self.element_sprite = ElementSprite::new(game_io, Element::None);
+            self.element_sprite = ElementSprite::new(game_io, ResourcePaths::BLANK);
             self.element_sprite.set_position(old_element_position);
             return;
         };
@@ -283,7 +283,7 @@ impl CharacterSelectScene {
         self.preview_sprite = Self::load_character_sprite(game_io, player_package);
         self.health_ui.set_health(player_package.health);
 
-        self.element_sprite = ElementSprite::new(game_io, player_package.element);
+        self.element_sprite = ElementSprite::new_from_local(game_io, &player_package.element);
         self.element_sprite.set_position(old_element_position);
     }
 
@@ -649,7 +649,7 @@ impl Scene for CharacterSelectScene {
 
         // draw overlays
         self.health_ui.draw(game_io, &mut sprite_queue);
-        sprite_queue.draw_sprite(&self.element_sprite);
+        self.element_sprite.draw(game_io, &mut sprite_queue);
 
         self.frame.draw(&mut sprite_queue);
 

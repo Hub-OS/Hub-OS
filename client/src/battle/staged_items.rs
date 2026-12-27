@@ -136,13 +136,16 @@ impl StagedItems {
     ) -> impl DoubleEndedIterator<Item = CardProperties> + 'a {
         let globals = Globals::from_resources(game_io);
         let card_packages = &globals.card_packages;
+        let element_registry = &resources.element_registry;
         let status_registry = &resources.status_registry;
 
         self.items.iter().flat_map(move |card| match &card.data {
             StagedItemData::Deck(i) => {
                 let (card, namespace) = deck.get(*i)?;
                 let package = card_packages.package_or_fallback(*namespace, &card.package_id)?;
-                let mut card_properties = package.card_properties.to_bindable(status_registry);
+                let mut card_properties = package
+                    .card_properties
+                    .to_bindable(element_registry, status_registry);
 
                 card_properties.code.clone_from(&card.code);
                 card_properties.namespace = Some(*namespace);

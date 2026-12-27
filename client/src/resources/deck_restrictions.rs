@@ -360,9 +360,9 @@ impl<'a> DeckTagValidator<'a> {
         }
     }
 
-    pub fn validate_card_properties<'tag, L, D>(
+    pub fn validate_card_properties<'tag, Element, Flags, DurationMap>(
         &self,
-        card: &'tag CardProperties<L, D>,
+        card: &'tag CardProperties<Element, Flags, DurationMap>,
     ) -> Result<(), &'tag str> {
         for tag in &card.tags {
             let key = &**tag;

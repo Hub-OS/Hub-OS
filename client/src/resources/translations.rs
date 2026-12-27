@@ -82,6 +82,20 @@ impl Translations {
             .lookup_with_args(&self.language, text_key, &args)
     }
 
+    pub fn try_translate(&self, text_key: &str) -> Option<String> {
+        self.loader
+            .lookup_no_default_fallback::<String>(&self.language, text_key, None)
+    }
+
+    pub fn try_translate_with_args(&self, text_key: &str, args: TranslationArgs) -> Option<String> {
+        let args = HashMap::<Cow<'static, str>, FluentValue>::from_iter(
+            args.into_iter().map(|(key, value)| (key.into(), value)),
+        );
+
+        self.loader
+            .lookup_no_default_fallback(&self.language, text_key, Some(&args))
+    }
+
     pub fn button_key(button: Button) -> &'static str {
         match button {
             Button::Meta => "button-meta",

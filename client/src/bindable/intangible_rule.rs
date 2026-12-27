@@ -1,4 +1,4 @@
-use super::{Element, HitFlag, HitFlags};
+use super::{HitFlag, HitFlags};
 use crate::battle::BattleCallback;
 use crate::render::FrameTime;
 
@@ -6,7 +6,7 @@ use crate::render::FrameTime;
 pub struct IntangibleRule {
     pub duration: FrameTime,
     pub hit_weaknesses: HitFlags,
-    pub element_weaknesses: Vec<Element>,
+    pub element_weaknesses: Vec<usize>,
     pub deactivate_callback: Option<BattleCallback>,
 }
 
@@ -33,7 +33,7 @@ impl<'lua> rollback_mlua::FromLua<'lua> for IntangibleRule {
                     from: lua_value.type_name(),
                     to: "IntangibleRule",
                     message: None,
-                })
+                });
             }
         };
 

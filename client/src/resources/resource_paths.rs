@@ -85,7 +85,8 @@ impl ResourcePaths {
     pub const SCROLLBAR_THUMB: &str = "resources/scenes/shared/scrollbar.png";
     pub const UI_NINE_PATCHES: &str = "resources/scenes/shared/ui_nine_patches.png";
     pub const UI_NINE_PATCHES_ANIMATION: &str = "resources/scenes/shared/ui_nine_patches.animation";
-    pub const ELEMENTS: &str = "resources/scenes/shared/elements.png";
+    pub const ELEMENT_FRAME: &str = "resources/scenes/shared/element_frame.png";
+    pub const UNKNOWN_ELEMENT: &str = "resources/scenes/shared/unknown_element.png";
     pub const CARD_ICON_MISSING: &str = "resources/scenes/shared/card_icon_missing.png";
     pub const CARD_PREVIEW_MISSING: &str = "resources/scenes/shared/card_missing.png";
     pub const REGULAR_CARD: &str = "resources/scenes/shared/regular_card.png";

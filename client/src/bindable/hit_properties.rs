@@ -1,4 +1,4 @@
-use crate::battle::AttackContext;
+use crate::battle::{AttackContext, ElementRegistry};
 use crate::bindable::*;
 use crate::render::FrameTime;
 use structures::collections::VecMap;
@@ -8,8 +8,8 @@ pub struct HitProperties {
     pub damage: i32,
     pub flags: HitFlags,
     pub durations: VecMap<HitFlags, FrameTime>,
-    pub element: Element,
-    pub secondary_element: Element,
+    pub element: usize,
+    pub secondary_element: usize,
     pub drag: Drag, // only used if HitFlags::Drag is set
     pub context: AttackContext,
 }
@@ -20,8 +20,8 @@ impl Default for HitProperties {
             damage: 0,
             flags: HitFlag::NONE,
             durations: Default::default(),
-            element: Element::None,
-            secondary_element: Element::None,
+            element: 0,
+            secondary_element: 0,
             drag: Drag::default(),
             context: AttackContext::default(),
         }
@@ -34,8 +34,8 @@ impl HitProperties {
             damage: 0,
             flags: 0,
             durations: Default::default(),
-            element: Element::None,
-            secondary_element: Element::None,
+            element: 0,
+            secondary_element: 0,
             drag: Drag::default(),
             context: AttackContext::default(),
         }
@@ -47,8 +47,13 @@ impl HitProperties {
             && self.flags & HitFlag::DRAG != HitFlag::NONE
     }
 
-    pub fn is_super_effective(&self, element: Element) -> bool {
-        element.is_weak_to(self.element) || element.is_weak_to(self.secondary_element)
+    pub fn is_super_effective(
+        &self,
+        element_registry: &ElementRegistry,
+        test_element: usize,
+    ) -> bool {
+        let weaknesses = element_registry.get_weaknesses(test_element);
+        weaknesses.contains(&self.element) || weaknesses.contains(&self.secondary_element)
     }
 }
 

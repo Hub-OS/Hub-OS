@@ -71,9 +71,9 @@ impl ItemsMenu {
             .package_or_fallback(PackageNamespace::Local, package_id)
             .unwrap();
 
-        let mut element_sprite = ElementSprite::new(game_io, player_package.element);
+        let mut element_sprite = ElementSprite::new_from_local(game_io, &player_package.element);
         element_sprite.set_position(element_position);
-        background_sprites.push(element_sprite);
+        background_sprites.extend(element_sprite.into_sprites(game_io));
 
         // player
         let mut player_sprite = assets.new_sprite(game_io, &player_package.overworld_paths.texture);

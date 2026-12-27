@@ -24,26 +24,6 @@ pub(super) fn inject_global_api(lua: &rollback_mlua::Lua) -> rollback_mlua::Resu
     tfc_chain_limit_table.set("Unlimited", TimeFreezeChainLimit::Unlimited)?;
     globals.set("TimeFreezeChainLimit", tfc_chain_limit_table)?;
 
-    let element_table = lua.create_table()?;
-    element_table.set("None", Element::None)?;
-    element_table.set("Fire", Element::Fire)?;
-    element_table.set("Aqua", Element::Aqua)?;
-    element_table.set("Elec", Element::Elec)?;
-    element_table.set("Wood", Element::Wood)?;
-    element_table.set("Sword", Element::Sword)?;
-    element_table.set("Wind", Element::Wind)?;
-    element_table.set("Cursor", Element::Cursor)?;
-    element_table.set("Summon", Element::Summon)?;
-    element_table.set("Plus", Element::Plus)?;
-    element_table.set("Break", Element::Break)?;
-
-    element_table.set(
-        "is_weak_to",
-        lua.create_function(|_, (a, b): (Element, Element)| Ok(a.is_weak_to(b)))?,
-    )?;
-
-    globals.set("Element", element_table)?;
-
     use crate::bindable::Drag;
 
     let drag_table = lua.create_table()?;
@@ -74,7 +54,6 @@ pub(super) fn inject_global_api(lua: &rollback_mlua::Lua) -> rollback_mlua::Resu
     direction_table.set("DownLeft", Direction::DownLeft)?;
     direction_table.set("DownRight", Direction::DownRight)?;
 
-    use crate::bindable::Element;
     // util
     direction_table.set(
         "flip_x",

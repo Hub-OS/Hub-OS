@@ -243,6 +243,11 @@ impl BattleMeta {
             .flatten()
             .map(|package| package.package_info().triplet());
 
+        let element_triplet_iter = globals
+            .element_packages
+            .packages(PackageNamespace::BuiltIn)
+            .map(|package| package.package_info.triplet());
+
         let status_triplet_iter = globals
             .status_packages
             .packages(PackageNamespace::BuiltIn)
@@ -253,7 +258,8 @@ impl BattleMeta {
             .packages(PackageNamespace::BuiltIn)
             .map(|package| package.package_info.triplet());
 
-        let mut built_in_dependencies = status_triplet_iter
+        let mut built_in_dependencies = element_triplet_iter
+            .chain(status_triplet_iter)
             .chain(tile_state_triplet_iter)
             .collect::<Vec<_>>();
 
@@ -371,6 +377,8 @@ impl BattleMeta {
             globals.unload_package(category, namespace, &id);
             globals.load_package(category, namespace, &path);
         }
+
+        globals.string_interner.sweep();
     }
 }
 

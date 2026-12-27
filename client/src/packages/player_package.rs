@@ -1,6 +1,6 @@
 use super::*;
-use crate::bindable::Element;
 use crate::render::ui::{PackageListing, PackagePreviewData};
+use crate::resources::StringInterner;
 use packets::structures::{FileHash, TextureAnimPathPair};
 use serde::Deserialize;
 use std::sync::Arc;
@@ -36,7 +36,7 @@ pub struct PlayerPackage {
     pub long_name: Arc<str>,
     pub name: Arc<str>,
     pub search_name: String,
-    pub element: Element,
+    pub element: ElementName,
     pub health: i32,
     pub mega_boost: i8,
     pub giga_boost: i8,
@@ -77,14 +77,18 @@ impl Package for PlayerPackage {
             contains_ai_generated_code: false,
             hash: self.package_info.hash,
             preview_data: PackagePreviewData::Player {
-                element: self.element,
+                element: self.element.clone(),
                 health: self.health,
             },
             dependencies: self.package_info.requirements.clone(),
         }
     }
 
-    fn load_new(package_info: PackageInfo, package_table: toml::Table) -> Self {
+    fn load_new(
+        string_interner: &mut StringInterner,
+        package_info: PackageInfo,
+        package_table: toml::Table,
+    ) -> Self {
         let mut package = PlayerPackage {
             package_info,
             ..Default::default()
@@ -117,7 +121,7 @@ impl Package for PlayerPackage {
         };
         package.search_name =
             package.name.to_lowercase() + "\0" + &package.long_name.to_lowercase();
-        package.element = Element::from(meta.element);
+        package.element = ElementName::intern(string_interner, &meta.element);
         package.health = meta.health;
         package.mega_boost = meta.mega_boost;
         package.giga_boost = meta.giga_boost;

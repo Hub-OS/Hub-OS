@@ -3,7 +3,7 @@ use crate::CardRecipe;
 use crate::bindable::{CardClass, CardProperties};
 use crate::render::ui::{PackageListing, PackagePreviewData};
 use crate::render::{FrameTime, SpriteColorQueue};
-use crate::resources::{AssetManager, Globals, ResourcePaths, TagLimit};
+use crate::resources::{AssetManager, Globals, ResourcePaths, StringInterner, TagLimit};
 use framework::prelude::{GameIO, Sprite, Texture, UVec2, Vec2};
 use packets::structures::FileHash;
 use serde::Deserialize;
@@ -57,7 +57,8 @@ pub struct CardPackage {
     pub preview_texture_path: String,
     pub description: Arc<str>,
     pub long_description: Arc<str>,
-    pub card_properties: CardProperties<Vec<String>, VecMap<String, CardPackageStatusDuration>>,
+    pub card_properties:
+        CardProperties<ElementName, Vec<String>, VecMap<String, CardPackageStatusDuration>>,
     pub default_codes: Vec<String>,
     pub regular_allowed: bool,
     pub tag_limits: Vec<TagLimit>,
@@ -93,8 +94,8 @@ impl Package for CardPackage {
             preview_data: PackagePreviewData::Card {
                 class: self.card_properties.card_class,
                 codes: self.default_codes.clone(),
-                element: self.card_properties.element,
-                secondary_element: self.card_properties.secondary_element,
+                element: self.card_properties.element.clone(),
+                secondary_element: self.card_properties.secondary_element.clone(),
                 damage: self.card_properties.damage,
                 can_boost: self.card_properties.can_boost,
             },
@@ -102,7 +103,11 @@ impl Package for CardPackage {
         }
     }
 
-    fn load_new(package_info: PackageInfo, package_table: toml::Table) -> Self {
+    fn load_new(
+        string_interner: &mut StringInterner,
+        package_info: PackageInfo,
+        package_table: toml::Table,
+    ) -> Self {
         let mut package = CardPackage {
             package_info,
             ..Default::default()
@@ -184,8 +189,9 @@ impl Package for CardPackage {
         package.card_properties.short_name = meta.name.into();
         package.card_properties.damage = meta.damage;
         package.card_properties.recover = meta.recover;
-        package.card_properties.element = meta.element.into();
-        package.card_properties.secondary_element = meta.secondary_element.into();
+        package.card_properties.element = ElementName::intern(string_interner, &meta.element);
+        package.card_properties.secondary_element =
+            ElementName::intern(string_interner, &meta.secondary_element);
         package.card_properties.card_class = meta.card_class.into();
 
         if let Some(hit_flags) = meta.hit_flags {

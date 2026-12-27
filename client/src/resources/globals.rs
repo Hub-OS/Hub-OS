@@ -19,6 +19,7 @@ use std::sync::Arc;
 use super::restrictions::Restrictions;
 
 pub struct Globals {
+    pub string_interner: StringInterner,
     pub config: Config,
     pub editing_config: bool,
     pub editing_virtual_controller: bool,
@@ -30,11 +31,13 @@ pub struct Globals {
     pub global_save: GlobalSave,
     pub restrictions: Restrictions,
     pub card_recipes: CardRecipes,
+    pub element_map: ElementMap,
     pub player_packages: PackageManager<PlayerPackage>,
     pub card_packages: PackageManager<CardPackage>,
     pub encounter_packages: PackageManager<EncounterPackage>,
     pub character_packages: PackageManager<CharacterPackage>,
     pub augment_packages: PackageManager<AugmentPackage>,
+    pub element_packages: PackageManager<ElementPackage>,
     pub status_packages: PackageManager<StatusPackage>,
     pub tile_state_packages: PackageManager<TileStatePackage>,
     pub library_packages: PackageManager<LibraryPackage>,
@@ -82,6 +85,7 @@ impl Globals {
         assets: LocalAssetManager,
         global_save: GlobalSave,
         resource_packages: PackageManager<ResourcePackage>,
+        string_interner: StringInterner,
     ) -> Self {
         // load config
         let config = Config::load(&assets);
@@ -119,6 +123,7 @@ impl Globals {
         let translations = Translations::new(&config);
 
         Self {
+            string_interner,
             config,
             editing_config: false,
             editing_virtual_controller: false,
@@ -130,11 +135,13 @@ impl Globals {
             global_save,
             restrictions: Restrictions::default(),
             card_recipes: CardRecipes::default(),
+            element_map: Default::default(),
             player_packages: PackageManager::new(PackageCategory::Player),
             card_packages: PackageManager::new(PackageCategory::Card),
             encounter_packages: PackageManager::new(PackageCategory::Encounter),
             character_packages: PackageManager::new(PackageCategory::Character),
             augment_packages: PackageManager::new(PackageCategory::Augment),
+            element_packages: PackageManager::new(PackageCategory::Element),
             status_packages: PackageManager::new(PackageCategory::Status),
             tile_state_packages: PackageManager::new(PackageCategory::TileState),
             library_packages: PackageManager::new(PackageCategory::Library),
@@ -196,6 +203,14 @@ impl Globals {
         self.translations.translate_with_args(text_key, args)
     }
 
+    pub fn try_translate(&self, text_key: &str) -> Option<String> {
+        self.translations.try_translate(text_key)
+    }
+
+    pub fn try_translate_with_args(&self, text_key: &str, args: TranslationArgs) -> Option<String> {
+        self.translations.try_translate_with_args(text_key, args)
+    }
+
     pub fn packages(&self, namespace: PackageNamespace) -> impl Iterator<Item = &PackageInfo> {
         macro_rules! map_to_info {
             ($package_manager:expr) => {
@@ -211,6 +226,7 @@ impl Globals {
             .chain(map_to_info!(self.library_packages))
             .chain(map_to_info!(self.player_packages))
             .chain(map_to_info!(self.character_packages))
+            .chain(map_to_info!(self.element_packages))
             .chain(map_to_info!(self.status_packages))
             .chain(map_to_info!(self.tile_state_packages))
             .chain(map_to_info!(self.resource_packages))
@@ -223,14 +239,19 @@ impl Globals {
         hash: FileHash,
     ) -> Option<&PackageInfo> {
         let package_info = match category {
-            PackageCategory::Augment => {
-                self.augment_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
+            PackageCategory::Augment => self.augment_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
             PackageCategory::Card => {
-                let mut package_info =
-                    self.card_packages
-                        .load_virtual_package(&self.assets, namespace, hash);
+                let mut package_info = self.card_packages.load_virtual_package(
+                    &mut self.string_interner,
+                    &self.assets,
+                    namespace,
+                    hash,
+                );
 
                 // load recipes
                 if let Some(info) = package_info {
@@ -246,18 +267,24 @@ impl Globals {
 
                 package_info
             }
-            PackageCategory::Encounter => {
-                self.encounter_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
-            PackageCategory::Library => {
-                self.library_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
-            PackageCategory::Player => {
-                self.player_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
+            PackageCategory::Encounter => self.encounter_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
+            PackageCategory::Library => self.library_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
+            PackageCategory::Player => self.player_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
             PackageCategory::Character => {
                 log::error!("Attempt to load Character package");
                 None
@@ -266,14 +293,24 @@ impl Globals {
                 log::error!("Attempt to load virtual Resource package");
                 None
             }
-            PackageCategory::Status => {
-                self.status_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
-            PackageCategory::TileState => {
-                self.tile_state_packages
-                    .load_virtual_package(&self.assets, namespace, hash)
-            }
+            PackageCategory::Element => self.element_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
+            PackageCategory::Status => self.status_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
+            PackageCategory::TileState => self.tile_state_packages.load_virtual_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                hash,
+            ),
         }?;
 
         // load child packages
@@ -281,8 +318,11 @@ impl Globals {
         let child_packages: Vec<_> = package_info.child_packages().collect();
         let id = package_info.id.clone();
 
-        self.character_packages
-            .load_child_packages(namespace, child_packages);
+        self.character_packages.load_child_packages(
+            &mut self.string_interner,
+            namespace,
+            child_packages,
+        );
 
         self.package_info(category, namespace, &id)
     }
@@ -294,14 +334,19 @@ impl Globals {
         path: &str,
     ) -> Option<&PackageInfo> {
         let package_info = match category {
-            PackageCategory::Augment => {
-                self.augment_packages
-                    .load_package(&self.assets, namespace, path)
-            }
+            PackageCategory::Augment => self.augment_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
             PackageCategory::Card => {
-                let mut package_info =
-                    self.card_packages
-                        .load_package(&self.assets, namespace, path);
+                let mut package_info = self.card_packages.load_package(
+                    &mut self.string_interner,
+                    &self.assets,
+                    namespace,
+                    path,
+                );
 
                 // load recipes
                 if let Some(info) = package_info {
@@ -317,34 +362,52 @@ impl Globals {
 
                 package_info
             }
-            PackageCategory::Encounter => {
-                self.encounter_packages
-                    .load_package(&self.assets, namespace, path)
-            }
-            PackageCategory::Library => {
-                self.library_packages
-                    .load_package(&self.assets, namespace, path)
-            }
-            PackageCategory::Player => {
-                self.player_packages
-                    .load_package(&self.assets, namespace, path)
-            }
+            PackageCategory::Encounter => self.encounter_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
+            PackageCategory::Library => self.library_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
+            PackageCategory::Player => self.player_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
             PackageCategory::Character => {
                 log::error!("Attempt to load Character package");
                 None
             }
-            PackageCategory::Resource => {
-                self.resource_packages
-                    .load_package(&self.assets, namespace, path)
-            }
-            PackageCategory::Status => {
-                self.status_packages
-                    .load_package(&self.assets, namespace, path)
-            }
-            PackageCategory::TileState => {
-                self.tile_state_packages
-                    .load_package(&self.assets, namespace, path)
-            }
+            PackageCategory::Resource => self.resource_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
+            PackageCategory::Element => self.element_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
+            PackageCategory::Status => self.status_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
+            PackageCategory::TileState => self.tile_state_packages.load_package(
+                &mut self.string_interner,
+                &self.assets,
+                namespace,
+                path,
+            ),
         }?;
 
         // load child packages
@@ -352,8 +415,11 @@ impl Globals {
         let child_packages: Vec<_> = package_info.child_packages().collect();
         let id = package_info.id.clone();
 
-        self.character_packages
-            .load_child_packages(namespace, child_packages);
+        self.character_packages.load_child_packages(
+            &mut self.string_interner,
+            namespace,
+            child_packages,
+        );
 
         self.package_info(category, namespace, &id)
     }
@@ -401,6 +467,10 @@ impl Globals {
             }
             PackageCategory::Resource => {
                 self.resource_packages
+                    .unload_package(&self.assets, namespace, id);
+            }
+            PackageCategory::Element => {
+                self.element_packages
                     .unload_package(&self.assets, namespace, id);
             }
             PackageCategory::Status => {
@@ -504,6 +574,10 @@ impl Globals {
                 .resource_packages
                 .package(namespace, id)
                 .map(|package| package.package_info()),
+            PackageCategory::Element => self
+                .element_packages
+                .package(namespace, id)
+                .map(|package| package.package_info()),
             PackageCategory::Status => self
                 .status_packages
                 .package(namespace, id)
@@ -548,6 +622,10 @@ impl Globals {
                 .map(|package| package.package_info()),
             PackageCategory::Resource => self
                 .resource_packages
+                .package_or_fallback(namespace, id)
+                .map(|package| package.package_info()),
+            PackageCategory::Element => self
+                .element_packages
                 .package_or_fallback(namespace, id)
                 .map(|package| package.package_info()),
             PackageCategory::Status => self
@@ -597,6 +675,10 @@ impl Globals {
                 .resource_packages
                 .package(namespace, id)
                 .map(|package| package.create_package_listing()),
+            PackageCategory::Element => self
+                .element_packages
+                .package(namespace, id)
+                .map(|package| package.create_package_listing()),
             PackageCategory::Status => self
                 .status_packages
                 .package(namespace, id)
@@ -621,6 +703,7 @@ impl Globals {
             .chain(self.library_packages.namespaces())
             .chain(self.status_packages.namespaces())
             .chain(self.tile_state_packages.namespaces())
+            .chain(self.element_packages.namespaces())
             .filter(move |ns| namespace_set.insert(*ns))
     }
 
@@ -645,6 +728,9 @@ impl Globals {
             .remove_namespace(&self.assets, namespace);
 
         self.resource_packages
+            .remove_namespace(&self.assets, namespace);
+
+        self.element_packages
             .remove_namespace(&self.assets, namespace);
 
         self.status_packages

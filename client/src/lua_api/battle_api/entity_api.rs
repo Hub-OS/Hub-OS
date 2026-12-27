@@ -1581,65 +1581,6 @@ fn inject_character_api(lua_api: &mut BattleLuaApi) {
 }
 
 fn inject_spell_api(lua_api: &mut BattleLuaApi) {
-    lua_api.add_dynamic_function(HIT_PROPS_TABLE, "new", |_, lua, params| {
-        let (damage, flags, element, mut rest): (
-            i32,
-            HitFlags,
-            Element,
-            rollback_mlua::MultiValue,
-        ) = lua.unpack_multi(params)?;
-
-        let middle_param = rest.pop_front().unwrap_or(rollback_mlua::Value::Nil);
-
-        let secondary_element: Element;
-        let context: Option<AttackContext>;
-
-        match lua.unpack(middle_param.clone()) {
-            Ok(element) => {
-                secondary_element = element;
-                context = if let Some(context_value) = rest.pop_front() {
-                    lua.unpack::<Option<AttackContext>>(context_value)?
-                } else {
-                    None
-                }
-            }
-            Err(_) => {
-                secondary_element = Element::None;
-                context = lua.unpack(middle_param)?;
-            }
-        };
-
-        let drag = lua.unpack_multi::<Option<Drag>>(rest)?.unwrap_or_default();
-
-        lua.pack_multi(HitProperties {
-            damage,
-            flags,
-            durations: Default::default(),
-            element,
-            secondary_element,
-            drag,
-            context: context.unwrap_or_default(),
-        })
-    });
-
-    lua_api.add_dynamic_function(HIT_PROPS_TABLE, "from_card", |_, lua, params| {
-        let (card_properties, context, drag): (
-            CardProperties,
-            Option<AttackContext>,
-            Option<Drag>,
-        ) = lua.unpack_multi(params)?;
-
-        lua.pack_multi(HitProperties {
-            damage: card_properties.damage,
-            flags: card_properties.hit_flags,
-            durations: card_properties.status_durations,
-            element: card_properties.element,
-            secondary_element: card_properties.secondary_element,
-            drag: drag.unwrap_or_default(),
-            context: context.unwrap_or_default(),
-        })
-    });
-
     setter(
         lua_api,
         "set_tile_highlight",
@@ -2710,8 +2651,11 @@ fn inject_player_api(lua_api: &mut BattleLuaApi) {
 
             let mut card_properties =
                 if let Some(package) = card_packages.package_or_fallback(ns, &card.package_id) {
+                    let element_registry = &api_ctx.resources.element_registry;
                     let status_registry = &api_ctx.resources.status_registry;
-                    package.card_properties.to_bindable(status_registry)
+                    package
+                        .card_properties
+                        .to_bindable(element_registry, status_registry)
                 } else {
                     CardProperties::default()
                 };

@@ -1,5 +1,4 @@
 use crate::bindable::CardClass;
-use crate::bindable::Element;
 use crate::bindable::SpriteColorMode;
 use crate::packages::*;
 use crate::render::ui::*;
@@ -109,11 +108,14 @@ impl Sorting {
             }),
             Sorting::Element => Self::sort_card_items(card_slots, |item: &CardListItem| {
                 let (package, keys) = Self::generate_sort_keys(globals, item);
-                let element = package
-                    .map(|package| package.card_properties.element)
-                    .unwrap_or_default();
+                let element_order = package
+                    .map(|package| {
+                        let element_name = &package.card_properties.element;
+                        globals.element_map.get_order(element_name)
+                    })
+                    .unwrap_or(globals.element_map.total_elements());
 
-                (element, keys)
+                (element_order, keys)
             }),
             Sorting::Number => Self::sort_card_items(card_slots, |item: &CardListItem| {
                 let (_, keys) = Self::generate_sort_keys(globals, item);
@@ -700,12 +702,13 @@ fn apply_filters(scene: &mut DeckEditorScene, game_io: &mut GameIO) {
 
                     match filter {
                         CardPropertyFilter::CardClass(_) => true,
-                        CardPropertyFilter::Element(Element::None) => {
-                            properties.element == Element::None
-                        }
                         CardPropertyFilter::Element(element) => {
-                            properties.element == *element
-                                || properties.secondary_element == *element
+                            if element.is_none() {
+                                properties.element == *element
+                            } else {
+                                properties.element == *element
+                                    || properties.secondary_element == *element
+                            }
                         }
                         CardPropertyFilter::HitFlag { flag_name, id, .. } => {
                             properties.hit_flags.iter().any(|f| f == &**flag_name)

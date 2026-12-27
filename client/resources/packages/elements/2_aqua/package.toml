@@ -1,0 +1,8 @@
+[package]
+category = "element"
+id = "dev.hubos.Elements.02.Aqua"
+name = "Aqua"
+icon_texture_path = "icon.png"
+preview_texture_path = "preview.png"
+element_name = "Aqua"
+weaknesses = ["Elec"]

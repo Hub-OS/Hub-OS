@@ -907,9 +907,11 @@ impl NetplayInitScene {
 
                     let child_packages: Vec<_> = new_info.child_packages().collect();
 
-                    globals
-                        .character_packages
-                        .load_child_packages(player_ns, child_packages);
+                    globals.character_packages.load_child_packages(
+                        &mut globals.string_interner,
+                        player_ns,
+                        child_packages,
+                    );
                 }
 
                 work_list.extend(dependents.into_iter().map(|(_, id)| id));
@@ -963,10 +965,11 @@ impl NetplayInitScene {
                 if self.check_peers(|c| c.checkpoints.ready) {
                     self.finalize_peer_dependency_trees(game_io);
 
-                    let globals = Globals::from_resources(game_io);
+                    let globals = Globals::from_resources_mut(game_io);
 
                     // clean up zips
                     globals.assets.remove_unused_virtual_zips();
+                    globals.string_interner.sweep();
 
                     let mut props = self.battle_props.take().unwrap();
 

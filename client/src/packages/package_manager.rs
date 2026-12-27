@@ -1,6 +1,6 @@
 use super::{ChildPackageInfo, Package, PackageId, PackageInfo, PackageNamespace};
 use crate::bindable::GenerationalIndex;
-use crate::resources::{LocalAssetManager, ResourcePaths};
+use crate::resources::{LocalAssetManager, ResourcePaths, StringInterner};
 use crate::structures::SlotMap;
 use packets::structures::FileHash;
 use std::collections::{HashMap, HashSet};
@@ -84,6 +84,7 @@ impl<T: Package> PackageManager<T> {
     // The callback can return false to cancel loading packages
     pub fn load_packages_in_folder<E>(
         &mut self,
+        string_interner: &mut StringInterner,
         assets: &LocalAssetManager,
         namespace: PackageNamespace,
         path: &str,
@@ -102,24 +103,29 @@ impl<T: Package> PackageManager<T> {
         let total = paths.len();
 
         for (i, base_path) in paths.into_iter().enumerate() {
-            self.load_package(assets, namespace, &base_path);
+            self.load_package(string_interner, assets, namespace, &base_path);
             callback(i, total)?;
         }
 
         Ok(())
     }
 
-    pub fn load_child_packages<I>(&mut self, namespace: PackageNamespace, child_packages: I)
-    where
+    pub fn load_child_packages<I>(
+        &mut self,
+        string_interner: &mut StringInterner,
+        namespace: PackageNamespace,
+        child_packages: I,
+    ) where
         I: std::iter::IntoIterator<Item = ChildPackageInfo>,
     {
         for child_package_info in child_packages.into_iter() {
-            self.load_child_package(namespace, &child_package_info);
+            self.load_child_package(string_interner, namespace, &child_package_info);
         }
     }
 
     pub fn load_child_package(
         &mut self,
+        string_interner: &mut StringInterner,
         namespace: PackageNamespace,
         child_package_info: &ChildPackageInfo,
     ) -> bool {
@@ -138,12 +144,13 @@ impl<T: Package> PackageManager<T> {
         package_info.parent_package = Some(parent_tuple.clone());
         package_info.requirements.push(parent_tuple);
 
-        self.internal_load_package(package_info, toml::Table::new())
+        self.internal_load_package(string_interner, package_info, toml::Table::new())
             .is_some()
     }
 
     pub fn load_package(
         &mut self,
+        string_interner: &mut StringInterner,
         assets: &LocalAssetManager,
         namespace: PackageNamespace,
         path_str: &str,
@@ -156,7 +163,8 @@ impl<T: Package> PackageManager<T> {
         // and provide enough details for correct output from `package_info.local_only()`
         let package_table = package_info.parse_toml(assets)?;
 
-        let package_id = self.internal_load_package(package_info, package_table)?;
+        let package_id =
+            self.internal_load_package(string_interner, package_info, package_table)?;
 
         let package_map = self.package_maps.get_mut(&namespace)?;
         let key = package_map.get(&package_id)?;
@@ -177,6 +185,7 @@ impl<T: Package> PackageManager<T> {
 
     pub fn load_virtual_package(
         &mut self,
+        string_interner: &mut StringInterner,
         assets: &LocalAssetManager,
         namespace: PackageNamespace,
         hash: FileHash,
@@ -190,7 +199,8 @@ impl<T: Package> PackageManager<T> {
         package_info.hash = hash;
 
         let package_table = package_info.parse_toml(assets)?;
-        let package_id = self.internal_load_package(package_info, package_table)?;
+        let package_id =
+            self.internal_load_package(string_interner, package_info, package_table)?;
 
         // increment usage after we're certain it's in use
         assets.add_virtual_zip_use(&hash);
@@ -306,10 +316,11 @@ impl<T: Package> PackageManager<T> {
 
     fn internal_load_package(
         &mut self,
+        string_interner: &mut StringInterner,
         package_info: PackageInfo,
         package_table: toml::Table,
     ) -> Option<PackageId> {
-        let package = T::load_new(package_info, package_table);
+        let package = T::load_new(string_interner, package_info, package_table);
 
         let package_info = package.package_info();
         let package_id = package_info.id.clone();

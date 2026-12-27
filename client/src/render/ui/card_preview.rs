@@ -1,6 +1,5 @@
 use crate::ResourcePaths;
-use crate::bindable::Element;
-use crate::packages::PackageNamespace;
+use crate::packages::{ElementName, PackageNamespace};
 use crate::render::SpriteColorQueue;
 use crate::render::ui::{ElementSprite, FontName, TextStyle};
 use crate::resources::{AssetManager, Globals, TEXT_DARK_SHADOW_COLOR};
@@ -44,7 +43,20 @@ impl<'a> CardPreview<'a> {
         text_style.draw(game_io, sprite_queue, name);
     }
 
-    pub fn draw(&self, game_io: &GameIO, sprite_queue: &mut SpriteColorQueue) {
+    pub fn draw_local(&self, game_io: &GameIO, sprite_queue: &mut SpriteColorQueue) {
+        let globals = Globals::from_resources(game_io);
+        self.draw(game_io, sprite_queue, |name| {
+            let packages = &globals.element_packages;
+            globals.element_map.get_icon_path(packages, name)
+        });
+    }
+
+    pub fn draw<'f>(
+        &self,
+        game_io: &GameIO,
+        sprite_queue: &mut SpriteColorQueue,
+        resolve_icon_path: impl Fn(&ElementName) -> &'f str,
+    ) {
         let globals = Globals::from_resources(game_io);
         let assets = &globals.assets;
         let package_manager = &globals.card_packages;
@@ -55,8 +67,8 @@ impl<'a> CardPreview<'a> {
             package_manager.package_or_fallback(self.namespace, &self.card.package_id)
         {
             preview_texture_path = package.preview_texture_path.as_str();
-            element = package.card_properties.element;
-            secondary_element = package.card_properties.secondary_element;
+            element = package.card_properties.element.clone();
+            secondary_element = package.card_properties.secondary_element.clone();
             conceal_damage =
                 package.card_properties.dynamic_damage && self.damage_override.is_none();
             damage = self
@@ -65,8 +77,8 @@ impl<'a> CardPreview<'a> {
             can_boost = package.card_properties.can_boost;
         } else {
             preview_texture_path = "";
-            element = Element::None;
-            secondary_element = Element::None;
+            element = ElementName::new_non_interned_none();
+            secondary_element = ElementName::new_non_interned_none();
             conceal_damage = false;
             damage = self.damage_override.unwrap_or_default();
             can_boost = true;
@@ -94,20 +106,30 @@ impl<'a> CardPreview<'a> {
         sprite_queue.draw_sprite(&sprite);
 
         // secondary_element
-        if secondary_element != Element::None {
-            let mut element_sprite = ElementSprite::new(game_io, secondary_element);
-            element_sprite.set_origin(-ELEMENT2_OFFSET);
-            element_sprite.set_position(self.position);
-            element_sprite.set_scale(scale);
-            sprite_queue.draw_sprite(&element_sprite);
+        if !secondary_element.is_none() {
+            let element_icon_path = resolve_icon_path(&secondary_element);
+            let element_sprite = ElementSprite::new(game_io, element_icon_path);
+
+            for mut sprite in element_sprite.into_sprites(game_io) {
+                let position = sprite.position();
+                sprite.set_position(self.position);
+                sprite.set_origin(-ELEMENT2_OFFSET - position);
+                sprite.set_scale(scale);
+                sprite_queue.draw_sprite(&sprite);
+            }
         }
 
         // element
-        let mut element_sprite = ElementSprite::new(game_io, element);
-        element_sprite.set_origin(-ELEMENT_OFFSET);
-        element_sprite.set_position(self.position);
-        element_sprite.set_scale(scale);
-        sprite_queue.draw_sprite(&element_sprite);
+        let element_icon_path = resolve_icon_path(&element);
+        let element_sprite = ElementSprite::new(game_io, element_icon_path);
+
+        for mut sprite in element_sprite.into_sprites(game_io) {
+            let position = sprite.position();
+            sprite.set_position(self.position);
+            sprite.set_origin(-ELEMENT_OFFSET - position);
+            sprite.set_scale(scale);
+            sprite_queue.draw_sprite(&sprite);
+        }
 
         // code
         let mut label = TextStyle::new(game_io, FontName::Thick);

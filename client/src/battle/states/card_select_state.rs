@@ -438,7 +438,11 @@ impl State for CardSelectState {
                     let mut preview = CardPreview::new(card, preview_point, 1.0);
                     preview.namespace = *namespace;
                     preview.damage_override = Some(selection.resolved_card_damage);
-                    preview.draw(game_io, sprite_queue);
+                    preview.draw(game_io, sprite_queue, |name| {
+                        let registry = &resources.element_registry;
+                        let element = registry.get_index(name).unwrap_or(usize::MAX);
+                        registry.get_icon_path(element)
+                    });
                     preview.draw_title(game_io, sprite_queue);
                 }
                 SelectedItem::Confirm => {

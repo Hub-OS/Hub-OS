@@ -319,9 +319,15 @@ impl StatusPage {
         page.sprites.push((page_sprite, None));
 
         if let Some(point) = ui_animator.point("ELEMENT") {
-            let mut sprite = ElementSprite::new(game_io, data.player_package.element);
-            sprite.set_position(point);
-            page.sprites.push((sprite, None));
+            let mut element_sprite =
+                ElementSprite::new_from_local(game_io, &data.player_package.element);
+            element_sprite.set_position(point);
+
+            page.sprites.extend(
+                element_sprite
+                    .into_sprites(game_io)
+                    .map(|sprite| (sprite, None)),
+            );
         }
 
         if let Some(point) = ui_animator.point("HEALTH") {

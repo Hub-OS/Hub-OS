@@ -159,6 +159,10 @@ impl GameService for SupportingService {
                 } => {
                     let globals = Globals::from_resources_mut(game_io);
                     globals.load_package(category, namespace, &path);
+
+                    if category == PackageCategory::Element {
+                        globals.element_map.rebuild(&globals.element_packages);
+                    }
                 }
             }
         }

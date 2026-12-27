@@ -224,7 +224,13 @@ impl Living {
             aux_prop.process_body(&body_params);
 
             for (hit_props, _) in &hit_prop_list {
-                aux_prop.process_hit(entity, living.health, living.max_health, hit_props);
+                aux_prop.process_hit(
+                    resources,
+                    entity,
+                    living.health,
+                    living.max_health,
+                    hit_props,
+                );
             }
         }
 
@@ -281,7 +287,8 @@ impl Living {
             let mut modified_hit_damage = *modified_hit_damage;
 
             // super effective bonus
-            if hit_props.is_super_effective(entity.element) {
+            let element_registry = &resources.element_registry;
+            if hit_props.is_super_effective(element_registry, entity.element) {
                 modified_hit_damage += hit_props.damage;
             }
 
@@ -294,7 +301,13 @@ impl Living {
                 );
                 aux_prop.mark_tested();
 
-                if !aux_prop.hit_passes_tests(entity, living.health, living.max_health, hit_props) {
+                if !aux_prop.hit_passes_tests(
+                    resources,
+                    entity,
+                    living.health,
+                    living.max_health,
+                    hit_props,
+                ) {
                     continue;
                 }
 

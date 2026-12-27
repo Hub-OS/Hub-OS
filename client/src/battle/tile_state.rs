@@ -1,6 +1,6 @@
 use super::{BattleCallback, BattleSimulation, SharedBattleResources};
 use crate::battle::Entity;
-use crate::bindable::{Element, EntityId, Team};
+use crate::bindable::{EntityId, Team};
 use crate::lua_api::create_custom_tile_state_table;
 use crate::packages::{PackageInfo, PackageNamespace};
 use crate::render::{Animator, FrameTime};
@@ -134,7 +134,7 @@ pub struct TileState {
     pub texture: Arc<Texture>,
     pub animator: Animator,
     pub animation_support: TileStateAnimationSupport,
-    pub cleanser_element: Option<Element>,
+    pub cleanser_element: Option<usize>,
     pub blocks_team_change: bool,
     pub hide_frame: bool,
     pub hide_body: bool,
@@ -294,7 +294,12 @@ impl TileState {
             tile_state.hide_frame = package.hide_frame;
             tile_state.hide_body = package.hide_body;
             tile_state.is_hole = package.hole;
-            tile_state.cleanser_element = package.cleanser_element;
+            tile_state.cleanser_element = package.cleanser_element.as_ref().map(|name| {
+                resources
+                    .element_registry
+                    .get_index(name)
+                    .unwrap_or_default()
+            });
 
             let index = simulation.tile_states.len();
             simulation.tile_states.push(tile_state);

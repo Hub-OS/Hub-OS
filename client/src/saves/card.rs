@@ -1,4 +1,4 @@
-use crate::bindable::{CardClass, Element};
+use crate::bindable::CardClass;
 use crate::packages::*;
 use crate::render::ui::*;
 use crate::render::*;
@@ -135,13 +135,13 @@ impl Card {
         {
             icon_texture_path = package.icon_texture_path.as_str();
             short_name = package.card_properties.short_name.as_ref();
-            element = package.card_properties.element;
+            element = package.card_properties.element.clone();
             limit = package.card_properties.limit;
             card_class = package.card_properties.card_class;
         } else {
             icon_texture_path = ResourcePaths::CARD_ICON_MISSING;
             short_name = "?????";
-            element = Element::None;
+            element = ElementName::new_non_interned_none();
             limit = 0;
             card_class = Default::default();
         };
@@ -174,9 +174,13 @@ impl Card {
         label.draw(game_io, sprite_queue, short_name);
 
         // element
-        let mut element_sprite = ElementSprite::new(game_io, element);
+        let element_icon_path = globals
+            .element_map
+            .get_icon_path(&globals.element_packages, &element);
+
+        let mut element_sprite = ElementSprite::new(game_io, element_icon_path);
         element_sprite.set_position(ELEMENT_OFFSET + position);
-        sprite_queue.draw_sprite(&element_sprite);
+        element_sprite.draw(game_io, sprite_queue);
 
         if card_class != CardClass::Recipe {
             // code

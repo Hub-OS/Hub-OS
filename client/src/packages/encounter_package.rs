@@ -1,5 +1,6 @@
 use super::*;
 use crate::render::ui::{PackageListing, PackagePreviewData};
+use crate::resources::StringInterner;
 use packets::structures::FileHash;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -55,7 +56,11 @@ impl Package for EncounterPackage {
         }
     }
 
-    fn load_new(package_info: PackageInfo, package_table: toml::Table) -> Self {
+    fn load_new(
+        _: &mut StringInterner,
+        package_info: PackageInfo,
+        package_table: toml::Table,
+    ) -> Self {
         let mut package = EncounterPackage {
             package_info,
             ..Default::default()

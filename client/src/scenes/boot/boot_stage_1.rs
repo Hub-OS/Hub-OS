@@ -16,6 +16,7 @@ enum Event {
     Complete {
         global_save: Box<GlobalSave>,
         resource_packages: PackageManager<ResourcePackage>,
+        string_interner: StringInterner,
     },
 }
 
@@ -45,9 +46,17 @@ impl BootStage1 {
         game_io: &mut GameIO,
         global_save: GlobalSave,
         resource_packages: PackageManager<ResourcePackage>,
+        string_interner: StringInterner,
     ) {
         let (args, assets) = self.global_params.take().unwrap();
-        let globals = Globals::new(game_io, args, assets, global_save, resource_packages);
+        let globals = Globals::new(
+            game_io,
+            args,
+            assets,
+            global_save,
+            resource_packages,
+            string_interner,
+        );
         game_io.set_resource(globals);
 
         let service = SupportingService::new(game_io);
@@ -93,8 +102,9 @@ impl Scene for BootStage1 {
                 Event::Complete {
                     global_save,
                     resource_packages,
+                    string_interner,
                 } => {
-                    self.build_globals(game_io, *global_save, resource_packages);
+                    self.build_globals(game_io, *global_save, resource_packages, string_interner);
 
                     let scene = super::boot_stage_2::BootStage2::new(game_io);
                     self.next_scene = NextScene::new_push(scene);
@@ -123,6 +133,8 @@ impl BootStage1Thread {
     }
 
     fn load_resources(&mut self, assets: LocalAssetManager) -> anyhow::Result<()> {
+        let mut string_interner = StringInterner::default();
+
         // load save
         let mut global_save = GlobalSave::load(&assets);
 
@@ -131,6 +143,7 @@ impl BootStage1Thread {
             PackageManager::new(PackageCategory::Resource);
 
         let _ = resource_packages.load_packages_in_folder(
+            &mut string_interner,
             &assets,
             PackageNamespace::BuiltIn,
             &ResourcePaths::game_folder_absolute(resource_packages.category().built_in_path()),
@@ -138,6 +151,7 @@ impl BootStage1Thread {
         );
 
         let _ = resource_packages.load_packages_in_folder(
+            &mut string_interner,
             &assets,
             PackageNamespace::Local,
             &ResourcePaths::data_folder_absolute(resource_packages.category().mod_path()),
@@ -168,6 +182,7 @@ impl BootStage1Thread {
         self.event_sender.send(Event::Complete {
             global_save: Box::new(global_save),
             resource_packages,
+            string_interner,
         })?;
 
         Ok(())

@@ -99,6 +99,7 @@ pub fn inject_card_select_button_api(lua_api: &mut BattleLuaApi) {
             let api_ctx = &mut *api_ctx.borrow_mut();
             let game_io = api_ctx.game_io;
             let simulation = &mut api_ctx.simulation;
+            let resources = api_ctx.resources;
 
             let button = button_mut_from_table(simulation, &table).ok_or_else(button_not_found)?;
 
@@ -120,7 +121,12 @@ pub fn inject_card_select_button_api(lua_api: &mut BattleLuaApi) {
                 vms[api_ctx.vm_index].preferred_namespace()
             });
 
-            *sprite_tree = card_props.create_preview_tree(game_io, namespace);
+            *sprite_tree = card_props.create_preview_tree(
+                game_io,
+                namespace,
+                |&element| element == 0,
+                |&element| resources.element_registry.get_icon_path(element),
+            );
 
             // fix placement
             let root_node = sprite_tree.root_mut();

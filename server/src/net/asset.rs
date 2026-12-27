@@ -322,6 +322,9 @@ impl Asset {
         let lib_iter =
             Self::resolve_dependency_category(dependencies, "libraries", PackageCategory::Library);
 
+        let element_iter =
+            Self::resolve_dependency_category(dependencies, "elements", PackageCategory::Element);
+
         let status_iter =
             Self::resolve_dependency_category(dependencies, "statuses", PackageCategory::Status);
 
@@ -337,6 +340,7 @@ impl Asset {
                 .chain(battles_iter)
                 .chain(card_iter)
                 .chain(lib_iter)
+                .chain(element_iter)
                 .chain(status_iter)
                 .chain(tile_state_iter),
         )

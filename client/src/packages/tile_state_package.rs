@@ -1,7 +1,8 @@
 use super::{Package, PackageInfo};
-use crate::bindable::Element;
+use crate::packages::ElementName;
 use crate::render::FrameTime;
 use crate::render::ui::{PackageListing, PackagePreviewData};
+use crate::resources::StringInterner;
 use packets::structures::FileHash;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -20,7 +21,7 @@ struct TileStateMeta {
     hide_frame: bool,
     hide_body: bool,
     hole: bool,
-    cleanser_element: String,
+    cleanser_element: Option<String>,
     tags: Vec<String>,
 }
 
@@ -36,7 +37,7 @@ pub struct TileStatePackage {
     pub hide_frame: bool,
     pub hide_body: bool,
     pub hole: bool,
-    pub cleanser_element: Option<Element>,
+    pub cleanser_element: Option<ElementName>,
 }
 
 impl Package for TileStatePackage {
@@ -64,7 +65,11 @@ impl Package for TileStatePackage {
         }
     }
 
-    fn load_new(package_info: PackageInfo, package_table: toml::Table) -> Self {
+    fn load_new(
+        string_interner: &mut StringInterner,
+        package_info: PackageInfo,
+        package_table: toml::Table,
+    ) -> Self {
         let mut package = Self {
             package_info,
             name: Default::default(),
@@ -120,11 +125,9 @@ impl Package for TileStatePackage {
         package.hide_frame = meta.hide_frame;
         package.hide_body = meta.hide_body;
         package.hole = meta.hole;
-        package.cleanser_element = Some(Element::from(meta.cleanser_element));
-
-        if package.cleanser_element == Some(Element::None) {
-            package.cleanser_element = None;
-        }
+        package.cleanser_element = meta
+            .cleanser_element
+            .map(|name| ElementName::intern(string_interner, &name));
 
         package
     }

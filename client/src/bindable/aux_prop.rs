@@ -1,6 +1,6 @@
 use super::{
-    CardClass, CardProperties, Comparison, Element, EntityId, GenerationalIndex, HitFlags,
-    HitProperties, MathExpr,
+    CardClass, CardProperties, Comparison, EntityId, GenerationalIndex, HitFlags, HitProperties,
+    MathExpr,
 };
 use crate::battle::{
     ActionQueue, ActionType, ActionTypes, AttackContext, BattleCallback, Character, DefenseRule,
@@ -73,14 +73,14 @@ impl<'lua> rollback_mlua::FromLua<'lua> for AuxVariable {
 pub enum AuxRequirement {
     Chance(f32),
     Interval(FrameTime),
-    HitElement(Element),
+    HitElement(usize),
     HitElementIsWeakness,
     HitFlags(HitFlags),
     HitFlagsAbsent(HitFlags),
     HitDamage(Comparison, i32),
     ProjectedHitDamage(MathExpr<f32, AuxVariable>, Comparison, i32),
     TotalDamage(Comparison, i32),
-    Element(Element),
+    Element(usize),
     Emotion(Emotion),
     Defense(DefensePriority),
     DefenseAbsent(DefensePriority),
@@ -92,10 +92,10 @@ pub enum AuxRequirement {
     ChargeTime(Comparison, FrameTime),
     CardChargeTime(Comparison, FrameTime),
     ChargedCard,
-    CardPrimaryElement(Element),
-    CardNotPrimaryElement(Element),
-    CardElement(Element),
-    CardNotElement(Element),
+    CardPrimaryElement(usize),
+    CardNotPrimaryElement(usize),
+    CardElement(usize),
+    CardNotElement(usize),
     CardDamage(Comparison, i32),
     CardRecover(Comparison, i32),
     CardHitFlags(HitFlags),
@@ -525,7 +525,7 @@ impl AuxProp {
         }
     }
 
-    pub fn new_element_bonus(element: Element) -> Self {
+    pub fn new_element_bonus(element: usize) -> Self {
         Self::new()
             .with_requirement(AuxRequirement::HitElement(element))
             .with_effect(AuxEffect::IncreaseHitDamage(
@@ -637,13 +637,14 @@ impl AuxProp {
 
     pub fn hit_passes_tests(
         &mut self,
+        resources: &SharedBattleResources,
         entity: &Entity,
         health: i32,
         max_health: i32,
         hit_props: &HitProperties,
     ) -> bool {
         let previously_passing = self.passed_all_tests();
-        self.process_hit(entity, health, max_health, hit_props);
+        self.process_hit(resources, entity, health, max_health, hit_props);
         let now_passing = self.passed_all_tests();
 
         // reset
@@ -825,6 +826,7 @@ impl AuxProp {
 
     pub fn process_hit(
         &mut self,
+        resources: &SharedBattleResources,
         entity: &Entity,
         health: i32,
         max_health: i32,
@@ -836,8 +838,7 @@ impl AuxProp {
                     hit_props.element == *element || hit_props.secondary_element == *element
                 }
                 AuxRequirement::HitElementIsWeakness => {
-                    entity.element.is_weak_to(hit_props.element)
-                        || entity.element.is_weak_to(hit_props.secondary_element)
+                    hit_props.is_super_effective(&resources.element_registry, entity.element)
                 }
                 AuxRequirement::HitFlags(hit_flag) => hit_props.flags & *hit_flag == *hit_flag,
                 AuxRequirement::HitFlagsAbsent(hit_flag) => hit_props.flags & *hit_flag == 0,

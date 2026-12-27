@@ -1,0 +1,8 @@
+[package]
+category = "element"
+id = "dev.hubos.Elements.05.Sword"
+name = "Sword"
+icon_texture_path = "icon.png"
+preview_texture_path = "preview.png"
+element_name = "Sword"
+weaknesses = ["Break"]

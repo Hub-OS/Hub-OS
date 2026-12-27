@@ -137,6 +137,7 @@ impl CardRecipeAnimation {
         // apply recipes
         let globals = Globals::from_resources(game_io);
         let card_packages = &globals.card_packages;
+        let element_registry = &resources.element_registry;
         let status_registry = &resources.status_registry;
 
         let mut removed_count: usize = 0;
@@ -150,7 +151,9 @@ impl CardRecipeAnimation {
                 continue;
             };
 
-            let card = card_package.card_properties.to_bindable(status_registry);
+            let card = card_package
+                .card_properties
+                .to_bindable(element_registry, status_registry);
             let range = range.start - removed_count..range.end - removed_count;
             removed_count += range.end - range.start - 1;
 

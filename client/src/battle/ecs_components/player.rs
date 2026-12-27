@@ -149,7 +149,10 @@ impl Player {
         entity.pending_spawn = true;
 
         // use preloaded package properties
-        entity.element = player_package.element;
+        entity.element = resources
+            .element_registry
+            .get_index(&player_package.element)
+            .unwrap_or_default();
 
         // resolve health boost
         // todo: move to Augment?

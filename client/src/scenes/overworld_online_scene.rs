@@ -272,11 +272,17 @@ impl OverworldOnlineScene {
         .for_each(|packet| send_packet(Reliability::ReliableOrdered, packet));
 
         // send avatar change signal
+        let element_str = globals
+            .element_map
+            .get_local_package(&globals.element_packages, &player_package.element)
+            .map(|package| &*package.element_sensitive_name)
+            .unwrap_or(player_package.element.as_lowercase_str());
+
         send_packet(
             Reliability::ReliableOrdered,
             ClientPacket::AvatarChange {
                 name: player_package.name.to_string(),
-                element: player_package.element.to_string(),
+                element: element_str.to_string(),
                 base_health: player_package.health,
             },
         );

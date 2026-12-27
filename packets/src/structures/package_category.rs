@@ -12,6 +12,7 @@ pub enum PackageCategory {
     Library,
     Player,
     Resource,
+    Element,
     Status,
     TileState,
 }
@@ -25,6 +26,7 @@ impl PackageCategory {
             PackageCategory::Library => "mods/libraries/",
             PackageCategory::Player => "mods/players/",
             PackageCategory::Resource => "mods/resources/",
+            PackageCategory::Element => "mods/elements/",
             PackageCategory::Status => "mods/statuses/",
             PackageCategory::TileState => "mods/tile_states/",
         }
@@ -40,13 +42,14 @@ impl PackageCategory {
             PackageCategory::Library => "resources/packages/libraries/",
             PackageCategory::Player => "resources/packages/players/",
             PackageCategory::Resource => "resources/packages/resources/",
+            PackageCategory::Element => "resources/packages/elements/",
             PackageCategory::Status => "resources/packages/statuses/",
             PackageCategory::TileState => "resources/packages/tile_states/",
         }
     }
 
     pub fn requires_vm(self) -> bool {
-        self != PackageCategory::Library
+        !matches!(self, PackageCategory::Library | PackageCategory::Element)
     }
 }
 

@@ -31,6 +31,16 @@ pub struct LocalAssetManager {
 }
 
 impl LocalAssetManager {
+    pub fn new_empty() -> Self {
+        Self {
+            loaded_zips: Default::default(),
+            text_cache: Default::default(),
+            texture_cache: Default::default(),
+            sound_cache: Default::default(),
+            glyph_atlases: Default::default(),
+        }
+    }
+
     pub fn new(game_io: &GameIO) -> Self {
         let text: HashMap<Arc<str>, Arc<str>> =
             HashMap::from([(Arc::from(ResourcePaths::BLANK), Arc::from(""))]);

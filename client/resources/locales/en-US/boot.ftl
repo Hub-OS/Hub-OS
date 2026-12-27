@@ -5,6 +5,7 @@ boot-loading-card-mods = Loading Chips
 boot-loading-encounter-mods = Loading Battles
 boot-loading-character-mods = Loading Enemies
 boot-loading-augment-mods = Loading Augments
+boot-loading-element-mods = Loading Elements
 boot-loading-status-mods = Loading Statuses
 boot-loading-tile-state-mods = Loading Tile States
 boot-loading-library-mods = Loading Libraries

@@ -1,5 +1,6 @@
 use super::PackageInfo;
 use crate::render::ui::PackageListing;
+use crate::resources::StringInterner;
 use packets::structures::FileHash;
 
 pub trait Package {
@@ -9,5 +10,9 @@ pub trait Package {
 
     fn create_package_listing(&self) -> PackageListing;
 
-    fn load_new(package_info: PackageInfo, package_table: toml::Table) -> Self;
+    fn load_new(
+        string_interner: &mut StringInterner,
+        package_info: PackageInfo,
+        package_table: toml::Table,
+    ) -> Self;
 }
