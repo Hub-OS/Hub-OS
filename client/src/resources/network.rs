@@ -101,7 +101,7 @@ impl Network {
         });
 
         // create socket
-        let socket = create_socket(args, 0).unwrap();
+        let socket = create_socket(args, 0, false).unwrap();
         let socket = Arc::new(socket);
 
         // create threads
@@ -269,17 +269,26 @@ impl Network {
     }
 }
 
-fn create_socket(args: &Args, port: u16) -> std::io::Result<UdpSocket> {
-    let socket = if args.ipv4_only {
-        let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
-        UdpSocket::bind(addr)?
-    } else {
-        let socket = socket2::Socket::new(
-            socket2::Domain::IPV6,
-            socket2::Type::DGRAM,
-            Some(socket2::Protocol::UDP),
-        )?;
+fn create_socket(args: &Args, port: u16, reuse_address: bool) -> std::io::Result<UdpSocket> {
+    let socket = socket2::Socket::new(
+        if args.ipv4_only {
+            socket2::Domain::IPV4
+        } else {
+            socket2::Domain::IPV6
+        },
+        socket2::Type::DGRAM,
+        Some(socket2::Protocol::UDP),
+    )?;
 
+    if reuse_address {
+        socket.set_reuse_address(true)?;
+    }
+
+    // bind
+    if args.ipv4_only {
+        let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
+        socket.bind(&addr.into())?;
+    } else {
         // disable ipv6 only to allow connection to IPv4 servers
         if let Err(err) = socket.set_only_v6(false) {
             log::warn!(
@@ -289,9 +298,10 @@ fn create_socket(args: &Args, port: u16) -> std::io::Result<UdpSocket> {
 
         let addr: SocketAddrV6 = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, port, 0, 0);
         socket.bind(&addr.into())?;
+    }
 
-        UdpSocket::from(socket)
-    };
+    // now that we're done configuring, convert to std UdpSocket for easier use
+    let socket = UdpSocket::from(socket);
 
     if let Err(err) = socket.take_error() {
         log::warn!("UdpSocket error: {err:?}");
@@ -322,7 +332,7 @@ fn create_multicast_thread(
 ) -> std::io::Result<()> {
     use std::net::Ipv4Addr;
 
-    let socket = create_socket(args, MULTICAST_PORT)?;
+    let socket = create_socket(args, MULTICAST_PORT, true)?;
     socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
 
     std::thread::spawn(move || {
