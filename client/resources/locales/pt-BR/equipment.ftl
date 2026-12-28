@@ -83,7 +83,7 @@ deck-editor-regular-card-mode-start =
     Regular!
 deck-editor-regular-card-select = Chip Regular escolhido
 deck-editor-regular-card-deselect = Chip Regular desmarcado.
-deck-editor-reached-class-limit = Reached { $class } chip limit ({ $limit }).
+deck-editor-reached-class-limit = Você só pode carregar até {$limit} chips de classe {$class}!
 deck-editor-reached-tag-limit =
     { $limit ->
         [0] { $card } can't be used with any { $tag } chip(s).
