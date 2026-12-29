@@ -91,7 +91,7 @@ pub struct ConfigScene {
     config: Rc<RefCell<Config>>,
     controller_index_backup: Option<usize>,
     key_bindings_backup: HashMap<Input, Vec<Key>>,
-    opened_virtual_controller_editor: bool,
+    opened_virtual_gamepad_editor: bool,
     next_scene: NextScene,
 }
 
@@ -168,7 +168,7 @@ impl ConfigScene {
             config,
             controller_index_backup,
             key_bindings_backup,
-            opened_virtual_controller_editor: false,
+            opened_virtual_gamepad_editor: false,
             next_scene: NextScene::None,
         })
     }
@@ -869,8 +869,12 @@ impl ConfigScene {
                     globals.config.controller_index = *value;
                 },
             )),
-            #[cfg(target_os = "android")]
-            Box::new(
+        ];
+
+        let globals = Globals::from_resources(game_io);
+
+        if cfg!(target_os = "android") || globals.global_save.virtual_gamepad_visible {
+            children.push(Box::new(
                 UiButton::new_translated(
                     game_io,
                     FontName::Thick,
@@ -882,19 +886,20 @@ impl ConfigScene {
                         let _ = event_sender.send(Event::EditVirtualControllerLayout);
                     }
                 }),
-            ),
-            Box::new(
-                UiButton::new_translated(game_io, FontName::Thick, "config-reset-binds-label")
-                    .on_activate({
-                        let config = config.clone();
+            ));
+        }
 
-                        move || {
-                            let mut config = config.borrow_mut();
-                            config.controller_bindings = Config::default_controller_bindings();
-                        }
-                    }),
-            ),
-        ];
+        children.push(Box::new(
+            UiButton::new_translated(game_io, FontName::Thick, "config-reset-binds-label")
+                .on_activate({
+                    let config = config.clone();
+
+                    move || {
+                        let mut config = config.borrow_mut();
+                        config.controller_bindings = Config::default_controller_bindings();
+                    }
+                }),
+        ));
 
         let binding_iter = Input::iter()
             .map(|option| {
@@ -1004,8 +1009,8 @@ impl ConfigScene {
     fn handle_events(&mut self, game_io: &mut GameIO) {
         let globals = Globals::from_resources(game_io);
 
-        if self.opened_virtual_controller_editor && !globals.editing_virtual_controller {
-            self.opened_virtual_controller_editor = false;
+        if self.opened_virtual_gamepad_editor && !globals.editing_virtual_gamepad {
+            self.opened_virtual_gamepad_editor = false;
 
             let message = globals.translate("config-edit-virtual-controller-layout-complete");
             self.textbox.push_interface(TextboxMessage::new(message));
@@ -1042,8 +1047,10 @@ impl ConfigScene {
                 }
                 Event::EditVirtualControllerLayout => {
                     let globals = Globals::from_resources_mut(game_io);
-                    globals.editing_virtual_controller = true;
-                    self.opened_virtual_controller_editor = true;
+                    let value = !globals.editing_virtual_gamepad;
+                    globals.editing_virtual_gamepad = value;
+                    self.opened_virtual_gamepad_editor = value;
+                    globals.global_save.virtual_gamepad_visible = true;
                 }
                 Event::RequestNicknameChange => {
                     let event_sender = self.event_sender.clone();
@@ -1242,8 +1249,7 @@ impl ConfigScene {
                         let virtual_input_positions =
                             std::mem::take(&mut globals.config.virtual_input_positions);
                         new_config.virtual_input_positions.clear();
-                        new_config.virtual_controller_scale =
-                            globals.config.virtual_controller_scale;
+                        new_config.virtual_gamepad_scale = globals.config.virtual_gamepad_scale;
 
                         // save new config
                         globals.config = new_config.clone();
@@ -1262,7 +1268,7 @@ impl ConfigScene {
                         // since the virtual input editor directly modifies global config
                         config.virtual_input_positions =
                             std::mem::take(&mut new_config.virtual_input_positions);
-                        config.virtual_controller_scale = new_config.virtual_controller_scale;
+                        config.virtual_gamepad_scale = new_config.virtual_gamepad_scale;
 
                         // audio
                         let audio = &mut globals.audio;

@@ -5,7 +5,7 @@ use framework::prelude::async_sleep;
 use futures::StreamExt;
 use packets::address_parsing::ResolveAddrOptions;
 use packets::{
-    ClientPacket, MULTICAST_PORT, MULTICAST_V4, MULTICAST_V4_ADDR, MulticastPacket,
+    ClientPacket, MULTICAST_PORT, MULTICAST_V4, MULTICAST_V4_ADDR, MULTICAST_V6, MulticastPacket,
     MulticastPacketWrapper, NetplayPacket, PacketChannels, Reliability, SERVER_TICK_RATE,
     SERVER_TICK_RATE_F, ServerPacket, SyncDataPacket, deserialize,
 };
@@ -58,6 +58,7 @@ pub struct NetworkDetails {
     per_sec_down: AtomicUsize,
     total_up: AtomicUsize,
     total_down: AtomicUsize,
+    interface: u32,
     ipv4_only: bool,
 }
 
@@ -97,11 +98,12 @@ impl Network {
 
         let network_details = Arc::new(NetworkDetails {
             ipv4_only: args.ipv4_only,
+            interface: resolve_network_interface(),
             ..Default::default()
         });
 
         // create socket
-        let socket = create_socket(args, 0).unwrap();
+        let socket = create_socket(args, 0, false).unwrap();
         let socket = Arc::new(socket);
 
         // create threads
@@ -269,17 +271,84 @@ impl Network {
     }
 }
 
-fn create_socket(args: &Args, port: u16) -> std::io::Result<UdpSocket> {
-    let socket = if args.ipv4_only {
-        let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
-        UdpSocket::bind(addr)?
-    } else {
-        let socket = socket2::Socket::new(
-            socket2::Domain::IPV6,
-            socket2::Type::DGRAM,
-            Some(socket2::Protocol::UDP),
-        )?;
+fn resolve_network_interface() -> u32 {
+    let Ok(mut interfaces) = getifs::interfaces() else {
+        // default to any
+        return 0;
+    };
 
+    use getifs::Flags;
+
+    // simplify our interface list to connected interfaces
+    interfaces.retain(|interface| {
+        let flags = interface.flags();
+
+        flags.contains(Flags::UP)
+            && flags.contains(Flags::RUNNING)
+            && !flags.contains(Flags::LOOPBACK)
+    });
+
+    // Prefer wifi for connection with wireless only devices such as an android phone
+
+    // Resolving the wifi interface by name for syncing with mobile.
+    // Probably not the best solution, especially if the naming convention changes.
+    // Or maybe we enter some future with a different wireless standard 😨
+
+    // Android commonly uses: wlan
+    // Linux commonly uses: wlan and wlp
+    const KNOWN_WIFI_PREFIXES: &[&str] = &["wlan", "wlp"];
+
+    let wifi_interface = interfaces.iter().find(|interface| {
+        let name = interface.name();
+        KNOWN_WIFI_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+    });
+
+    if let Some(interface) = wifi_interface {
+        return interface.index();
+    }
+
+    // avoid interfaces that look like a cellular network
+    let wifi_interface = interfaces.iter().find(|interface| {
+        let flags = interface.flags();
+        let looks_like_cellular =
+            flags.contains(Flags::POINTOPOINT) || flags.contains(Flags::NOARP);
+
+        !looks_like_cellular
+    });
+
+    if let Some(interface) = wifi_interface {
+        return interface.index();
+    }
+
+    // fall back to the first available interface
+    interfaces
+        .first()
+        .map(|interface| interface.index())
+        .unwrap_or(0)
+}
+
+fn create_socket(args: &Args, port: u16, reuse_address: bool) -> std::io::Result<UdpSocket> {
+    let socket = socket2::Socket::new(
+        if args.ipv4_only {
+            socket2::Domain::IPV4
+        } else {
+            socket2::Domain::IPV6
+        },
+        socket2::Type::DGRAM,
+        Some(socket2::Protocol::UDP),
+    )?;
+
+    if reuse_address {
+        socket.set_reuse_address(true)?;
+    }
+
+    // bind
+    if args.ipv4_only {
+        let addr = SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, port);
+        socket.bind(&addr.into())?;
+    } else {
         // disable ipv6 only to allow connection to IPv4 servers
         if let Err(err) = socket.set_only_v6(false) {
             log::warn!(
@@ -289,9 +358,10 @@ fn create_socket(args: &Args, port: u16) -> std::io::Result<UdpSocket> {
 
         let addr: SocketAddrV6 = SocketAddrV6::new(Ipv6Addr::UNSPECIFIED, port, 0, 0);
         socket.bind(&addr.into())?;
+    }
 
-        UdpSocket::from(socket)
-    };
+    // now that we're done configuring, convert to std UdpSocket for easier use
+    let socket = UdpSocket::from(socket);
 
     if let Err(err) = socket.take_error() {
         log::warn!("UdpSocket error: {err:?}");
@@ -322,8 +392,13 @@ fn create_multicast_thread(
 ) -> std::io::Result<()> {
     use std::net::Ipv4Addr;
 
-    let socket = create_socket(args, MULTICAST_PORT)?;
-    socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
+    let socket = create_socket(args, MULTICAST_PORT, true)?;
+
+    if args.ipv4_only {
+        socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
+    } else {
+        socket.join_multicast_v6(&MULTICAST_V6, network_details.interface)?;
+    }
 
     std::thread::spawn(move || {
         let mut buffer = vec![0; 100000];
@@ -507,7 +582,13 @@ impl EventListener {
                 let bytes = packets::serialize(MulticastPacketWrapper::new(body));
                 self.bytes_up += bytes.len();
 
-                let addr = MULTICAST_V4_ADDR;
+                let addr = if self.network_details.ipv4_only {
+                    MULTICAST_V4_ADDR
+                } else {
+                    let interface = self.network_details.interface;
+                    let addr = SocketAddrV6::new(MULTICAST_V6, MULTICAST_PORT, 0, interface);
+                    SocketAddr::V6(addr)
+                };
 
                 let _ = self.socket.send_to(&bytes, addr);
             }

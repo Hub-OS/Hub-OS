@@ -36,7 +36,7 @@ pub struct GlobalSave {
     pub resource_package_order: Vec<(PackageId, bool)>,
     #[serde(default = "GlobalSave::current_time")]
     pub resource_order_time: u64,
-    pub virtual_controller_visible: bool,
+    pub virtual_gamepad_visible: bool,
     pub favorited_packages: HashSet<PackageId>,
 }
 
@@ -557,7 +557,7 @@ impl Default for GlobalSave {
             memories: HashMap::new(),
             resource_package_order: Vec::new(),
             resource_order_time: 0,
-            virtual_controller_visible: true,
+            virtual_gamepad_visible: cfg!(target_os = "android"),
             favorited_packages: Default::default(),
         }
     }

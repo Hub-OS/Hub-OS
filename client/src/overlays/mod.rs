@@ -1,6 +1,6 @@
 mod debug_overlay;
 pub use debug_overlay::*;
 
-mod virtual_controller;
+mod virtual_gamepad;
 
-pub use virtual_controller::*;
+pub use virtual_gamepad::*;

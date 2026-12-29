@@ -1,5 +1,5 @@
 use crate::args::Args;
-use crate::overlays::{DebugOverlay, VirtualController};
+use crate::overlays::{DebugOverlay, VirtualGamepad};
 use crate::packages::*;
 use crate::render::{PostProcessAdjust, PostProcessColorBlindness, PostProcessGhosting};
 use crate::resources::*;
@@ -72,10 +72,8 @@ impl BootStage1 {
         let debug_overlay = DebugOverlay::new(game_io);
         game_io.add_overlay(GameOverlayTarget::Render, debug_overlay);
 
-        if cfg!(target_os = "android") {
-            let virtual_controller = VirtualController::new(game_io);
-            game_io.add_overlay(GameOverlayTarget::Window, virtual_controller);
-        }
+        let virtual_gamepad = VirtualGamepad::new(game_io);
+        game_io.add_overlay(GameOverlayTarget::Window, virtual_gamepad);
     }
 }
 

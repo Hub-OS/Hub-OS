@@ -6,19 +6,17 @@ on:
       - created
 
 jobs:
-  windows-and-linux:
+  linux:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-pc-windows-gnu
 
       - name: Install Linux Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y mingw-w64 mold libasound2-dev libudev-dev libxcb-xfixes0-dev libxcb-shape0-dev
+          sudo apt-get install -y mold libasound2-dev libudev-dev libxcb-xfixes0-dev libxcb-shape0-dev
 
           # https://wiki.libsdl.org/SDL3/README-linux#build-dependencies
           sudo apt-get install gnome-desktop-testing libasound2-dev libpulse-dev \
@@ -49,18 +47,7 @@ jobs:
       - name: Install Cargo About
         run: cargo binstall cargo-about --version=^0.6
 
-      - name: Build Windows Client
-        run: cargo build -p hub_os --release --target x86_64-pc-windows-gnu
-
-      - name: Build Windows Server
-        run: cargo build -p hub_os_server --release --target x86_64-pc-windows-gnu
-
-      - name: Copy Windows Executables
-        run: |
-          cp target/x86_64-pc-windows-gnu/release/hub_os.exe target/release/hub_os.exe
-          cp target/x86_64-pc-windows-gnu/release/hub_os_server.exe target/release/hub_os_server.exe
-
-      - name: Build Linux Executables and Create Dist
+      - name: Build Executables and Create Dist
         run: cargo run --bin dist
 
       - name: Push to itch.io
@@ -70,17 +57,84 @@ jobs:
           wget -O butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default && unzip butler.zip || unzip ../scripts/itch/butler-linux-amd64.zip
           chmod +x ./butler
           export BUTLER_API_KEY=${{ secrets.BUTLER_API_KEY }}
-          ./butler push --ignore 'hub_os' --ignore 'hub_os_server' ../dist hub-os/hub-os:windows --userversion ${{ github.ref_name }}
-          ./butler push --ignore '*.exe' ../dist hub-os/hub-os:linux --userversion ${{ github.ref_name }}
+          ./butler push ../dist hub-os/hub-os:linux --userversion ${{ github.ref_name }}
           cd ..
 
       - name: Zip Dist
-        run: (cd dist; zip -r ../hub-os-windows-and-linux.zip *)
+        run: (cd dist; zip -r ../hub-os-linux.zip *)
 
       - name: Upload
         uses: softprops/action-gh-release@v2
         with:
-          files: hub-os-windows-and-linux.zip
+          files: hub-os-linux.zip
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64
+
+      - uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo
+
+      - uses: cargo-bins/cargo-binstall@main
+
+      - name: Install Cargo About
+        run: cargo binstall cargo-about --version=^0.6
+
+      - name: Build Windows Client
+        run: cargo build -p hub_os --release --target x86_64-pc-windows-gnu
+
+      - name: Build Windows Server
+        run: cargo build -p hub_os_server --release --target x86_64-pc-windows-gnu
+
+      - name: Bundle Licenses
+        run: cargo run --bin dist-licenses
+
+      - name: Build Dist
+        run: |
+          cp target/x86_64-pc-windows-gnu/release/hub_os.exe dist/hub_os.exe
+          cp -r client/resources dist/resources
+          mkdir dist/server
+          cp target/x86_64-pc-windows-gnu/release/hub_os_server.exe dist/server/hub_os_server.exe
+          cp -r server/areas dist/server/areas
+          cp -r server/assets dist/server/assets
+          cp -r server/mods dist/server/mods
+          cp -r server/scripts dist/server/scripts
+
+      - name: Push to itch.io
+        run: |
+          mkdir butler
+          cd butler
+          wget -O butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default && unzip butler.zip || unzip ../scripts/itch/butler-linux-amd64.zip
+          chmod +x ./butler
+          export BUTLER_API_KEY=${{ secrets.BUTLER_API_KEY }}
+          ./butler push ../dist hub-os/hub-os:windows --userversion ${{ github.ref_name }}
+          cd ..
+
+      - name: Zip Dist
+        run: (cd dist; zip -r ../hub-os-windows.zip *)
+
+      - name: Upload
+        uses: softprops/action-gh-release@v2
+        with:
+          files: hub-os-windows.zip
 
   mac-os:
     runs-on: macos-latest

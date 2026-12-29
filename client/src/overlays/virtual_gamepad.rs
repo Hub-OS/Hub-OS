@@ -66,7 +66,7 @@ const EDITOR_BUTTON_LIST: &[EditorButton] = &[
 const TOUCH_WINDOW: FrameTime = 20;
 const OPEN_EDITOR_TOUCH_TARGET: u8 = 5;
 
-pub struct VirtualController {
+pub struct VirtualGamepad {
     camera: Camera,
     rectangle: FlatModel,
     button_sprites: Vec<(Button, Sprite)>,
@@ -94,13 +94,13 @@ pub struct VirtualController {
     editor_buttons: Vec<(EditorButton, Vec2, bool)>,
 }
 
-impl VirtualController {
+impl VirtualGamepad {
     pub fn new(game_io: &mut GameIO) -> Self {
         let globals = Globals::from_resources(game_io);
         let assets = &globals.assets;
 
-        let sprite = assets.new_sprite(game_io, ResourcePaths::VIRTUAL_CONTROLLER);
-        let mut animator = Animator::load_new(assets, ResourcePaths::VIRTUAL_CONTROLLER_ANIMATION);
+        let sprite = assets.new_sprite(game_io, ResourcePaths::VIRTUAL_GAMEPAD);
+        let mut animator = Animator::load_new(assets, ResourcePaths::VIRTUAL_GAMEPAD_ANIMATION);
 
         // build editor nine patch
         let nine_patch = build_9patch!(game_io, sprite.texture().clone(), &animator, "NINE_PATCH");
@@ -133,7 +133,7 @@ impl VirtualController {
 
         // ui positions
         let mut editor_animator =
-            Animator::load_new(assets, ResourcePaths::VIRTUAL_CONTROLLER_EDIT_ANIMATION);
+            Animator::load_new(assets, ResourcePaths::VIRTUAL_GAMEPAD_EDIT_ANIMATION);
         editor_animator.set_state("DEFAULT");
 
         let editor_buttons = EDITOR_BUTTON_LIST
@@ -254,7 +254,7 @@ impl VirtualController {
 
         if self.empty_touch_count >= OPEN_EDITOR_TOUCH_TARGET {
             // open input editor with enough presses
-            globals.editing_virtual_controller = true;
+            globals.editing_virtual_gamepad = true;
             self.empty_touch_count = 0;
         } else if !pressed_something
             && self.touch_positions.len() == 3
@@ -396,7 +396,7 @@ impl VirtualController {
         if let Some(mut touch) = touch {
             // reproject touch point to ignore scale
             touch -= camera_center;
-            touch *= config.virtual_controller_scale;
+            touch *= config.virtual_gamepad_scale;
 
             // detect hover
             for (button, offset, hovered) in &mut self.editor_buttons {
@@ -431,7 +431,7 @@ impl VirtualController {
 
         // reproject touch point to ignore scale
         last_touch -= camera_center;
-        last_touch *= config.virtual_controller_scale;
+        last_touch *= config.virtual_gamepad_scale;
 
         for (button, offset, _) in &self.editor_buttons {
             let mut bounds = base_bounds;
@@ -447,7 +447,7 @@ impl VirtualController {
 
             match button {
                 EditorButton::Confirm => {
-                    globals.editing_virtual_controller = false;
+                    globals.editing_virtual_gamepad = false;
 
                     // save edits made outside of config
                     if !globals.editing_config {
@@ -458,15 +458,15 @@ impl VirtualController {
                 }
                 EditorButton::Reset => {
                     config.virtual_input_positions = Config::default_virtual_input_positions();
-                    config.virtual_controller_scale = 1.0;
+                    config.virtual_gamepad_scale = 1.0;
                 }
                 EditorButton::ScaleDown => {
-                    config.virtual_controller_scale =
-                        (config.virtual_controller_scale - 0.1).max(0.2)
+                    config.virtual_gamepad_scale =
+                        (config.virtual_gamepad_scale - 0.1).max(0.2)
                 }
                 EditorButton::ScaleUp => {
-                    config.virtual_controller_scale =
-                        (config.virtual_controller_scale + 0.1).min(2.5)
+                    config.virtual_gamepad_scale =
+                        (config.virtual_gamepad_scale + 0.1).min(2.5)
                 }
             }
         }
@@ -536,38 +536,41 @@ impl VirtualController {
         let input = game_io.input();
 
         let globals = Globals::from_resources(game_io);
-        let previously_visible = globals.global_save.virtual_controller_visible;
+        let previously_visible = globals.global_save.virtual_gamepad_visible;
 
         let new_visible = if previously_visible {
-            input
+            let no_key = input.latest_key().is_none();
+            let no_button = input
                 .controller(0)
-                .is_none_or(|c| c.latest_button().is_none())
+                .is_none_or(|c| c.latest_button().is_none());
+
+            no_key && no_button
         } else {
             !input.touches().is_empty()
         };
 
         if new_visible != previously_visible {
             let globals = Globals::from_resources_mut(game_io);
-            globals.global_save.virtual_controller_visible = new_visible;
+            globals.global_save.virtual_gamepad_visible = new_visible;
             globals.global_save.save();
         }
     }
 }
 
-impl GameOverlay for VirtualController {
+impl GameOverlay for VirtualGamepad {
     fn pre_update(&mut self, game_io: &mut GameIO) {
         // update camera
         let window_size = game_io.window().size().as_vec2();
         let globals = Globals::from_resources(game_io);
         let y_relative_scale =
-            window_size.y / RESOLUTION_F.y * globals.config.virtual_controller_scale;
+            window_size.y / RESOLUTION_F.y * globals.config.virtual_gamepad_scale;
 
         self.camera
             .set_scale(RESOLUTION_F / window_size * y_relative_scale);
         self.camera.snap(window_size * 0.5 / y_relative_scale);
 
         self.editor_camera
-            .set_scale(self.camera.scale() / globals.config.virtual_controller_scale);
+            .set_scale(self.camera.scale() / globals.config.virtual_gamepad_scale);
 
         // update touch positions
         self.touch_scale = 1.0 / y_relative_scale;
@@ -616,7 +619,7 @@ impl GameOverlay for VirtualController {
         globals.emulated_input.flush();
 
         // handle update
-        let editing = globals.editing_virtual_controller;
+        let editing = globals.editing_virtual_gamepad;
 
         let view_state = if game_io.input().accepting_text() && game_io.window().ime_height() > 0 {
             ViewState::Keyboard
@@ -654,11 +657,11 @@ impl GameOverlay for VirtualController {
 
         let globals = Globals::from_resources(game_io);
 
-        if !globals.global_save.virtual_controller_visible {
+        if !globals.global_save.virtual_gamepad_visible {
             return;
         }
 
-        let editing = globals.editing_virtual_controller;
+        let editing = globals.editing_virtual_gamepad;
 
         let assets = &globals.assets;
         let mut pixel = assets.new_sprite(game_io, ResourcePaths::PIXEL);

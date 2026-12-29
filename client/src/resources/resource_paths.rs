@@ -105,10 +105,10 @@ impl ResourcePaths {
     pub const GUIDE_MUG_ANIMATION: &str = "resources/scenes/shared/guide_mug.animation";
 
     // Virtual Inpur / Mobile Overlay
-    pub const VIRTUAL_CONTROLLER: &str = "resources/scenes/virtual_controller/buttons.png";
-    pub const VIRTUAL_CONTROLLER_ANIMATION: &str =
+    pub const VIRTUAL_GAMEPAD: &str = "resources/scenes/virtual_controller/buttons.png";
+    pub const VIRTUAL_GAMEPAD_ANIMATION: &str =
         "resources/scenes/virtual_controller/buttons.animation";
-    pub const VIRTUAL_CONTROLLER_EDIT_ANIMATION: &str =
+    pub const VIRTUAL_GAMEPAD_EDIT_ANIMATION: &str =
         "resources/scenes/virtual_controller/ui.animation";
 
     // Textbox

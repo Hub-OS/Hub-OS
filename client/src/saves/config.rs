@@ -90,7 +90,7 @@ pub struct Config {
     pub controller_bindings: HashMap<Input, Vec<Button>>,
     pub controller_index: Option<usize>,
     pub virtual_input_positions: HashMap<Button, Vec2>,
-    pub virtual_controller_scale: f32,
+    pub virtual_gamepad_scale: f32,
     pub input_delay: u8,
     pub auto_sprint: bool,
     // preferences
@@ -140,7 +140,7 @@ impl Config {
             controller_bindings: HashMap::new(),
             controller_index: None,
             virtual_input_positions: Self::default_virtual_input_positions(),
-            virtual_controller_scale: 1.0,
+            virtual_gamepad_scale: 1.0,
             input_delay: DEFAULT_INPUT_DELAY,
             auto_sprint: false,
             // preferences
@@ -539,7 +539,7 @@ impl From<&str> for Config {
         }
 
         if let Some(properties) = ini.section(Some("VirtualController")) {
-            config.virtual_controller_scale = parse_or_default(properties.get("Scale"));
+            config.virtual_gamepad_scale = parse_or_default(properties.get("Scale"));
 
             for (button, position) in &mut config.virtual_input_positions {
                 let button_str: &'static str = button.into();
@@ -705,7 +705,7 @@ impl std::fmt::Display for Config {
         }
 
         writeln!(f, "[VirtualController]")?;
-        writeln!(f, "Scale = {}", self.virtual_controller_scale)?;
+        writeln!(f, "Scale = {}", self.virtual_gamepad_scale)?;
 
         for (button, position) in &self.virtual_input_positions {
             let button_str: &'static str = button.into();
