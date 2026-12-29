@@ -128,6 +128,9 @@ impl SharedBattleResources {
         simulation: &mut BattleSimulation,
         dependencies: &[(&PackageInfo, PackageNamespace)],
     ) {
+        // register elements
+        self.element_registry.init(game_io, dependencies);
+
         // load elements + statuses + tile states first
         BattleVmManager::init_dependency_vms(
             game_io,
@@ -140,9 +143,6 @@ impl SharedBattleResources {
                 )
             }),
         );
-
-        // register elements
-        self.element_registry.init(game_io, dependencies);
 
         // register tile states
         TileState::complete_registry(game_io, simulation, self, dependencies);
