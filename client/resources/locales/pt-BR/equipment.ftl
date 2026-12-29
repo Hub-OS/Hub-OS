@@ -83,6 +83,13 @@ deck-editor-regular-card-mode-start =
     Regular!
 deck-editor-regular-card-select = Chip Regular escolhido
 deck-editor-regular-card-deselect = Chip Regular desmarcado.
+deck-editor-reached-class-limit = Você só pode carregar até {$limit} chips de classe {$class}!
+deck-editor-reached-tag-limit =
+    { $limit ->
+        [0] { $card } não pode ser usado com qualquer chip(s) com a Tag { $tag }.
+        [1] { $card } não pode ser usado com outro chip com a Tag { $tag }.
+       *[other] { $card } pode ser usado com no máximo { $limit } chips com Tag { $tag }.
+    }
 deck-editor-equip-deck-question = Equipar { $name }?
 character-select-scene-title = Navis
 character-select-locked-character = Bloqueado por um conjunto de regras ou de um servidor.

@@ -1,4 +1,4 @@
-battle-select-scene-title = Seleção de Batalha
+battle-select-scene-title = Selecionar Batalha
 battle-select-scene-title-selection = Batalha: { $name }
 battle-run-question = Escapar da batalha?
 battle-run-disabled-message = Não pode escapar dessa batalha!
