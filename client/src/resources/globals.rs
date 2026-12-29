@@ -120,10 +120,12 @@ impl Globals {
         game_io.set_post_process_enabled::<PostProcessColorBlindness>(enable_color_blindness);
 
         let translations = Translations::new(&config);
+
         args.ipv4_only |= config.ipv4_only;
 
         if args.ipv4_only {
-            log::warn!("IPv4 Only is enabled, you may have issues connecting to other players")
+            let warning = translations.translate("config-ipv4-only-launch-warning");
+            log::warn!("{warning}");
         }
 
         Self {
