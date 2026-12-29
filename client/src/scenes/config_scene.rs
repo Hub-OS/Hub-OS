@@ -988,6 +988,7 @@ impl ConfigScene {
                     }
                 }),
             ),
+            #[cfg(debug_assertions)]
             create_button("config-view-fonts-label", Event::ViewFonts),
         ]
     }
