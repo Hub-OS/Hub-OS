@@ -58,7 +58,7 @@ pub struct NetworkDetails {
     per_sec_down: AtomicUsize,
     total_up: AtomicUsize,
     total_down: AtomicUsize,
-    wifi_interface: u32,
+    interface: u32,
     ipv4_only: bool,
 }
 
@@ -98,7 +98,7 @@ impl Network {
 
         let network_details = Arc::new(NetworkDetails {
             ipv4_only: args.ipv4_only,
-            wifi_interface: resolve_wifi_interface(),
+            interface: resolve_network_interface(),
             ..Default::default()
         });
 
@@ -271,7 +271,25 @@ impl Network {
     }
 }
 
-fn resolve_wifi_interface() -> u32 {
+fn resolve_network_interface() -> u32 {
+    let Ok(mut interfaces) = getifs::interfaces() else {
+        // default to any
+        return 0;
+    };
+
+    use getifs::Flags;
+
+    // simplify our interface list to connected interfaces
+    interfaces.retain(|interface| {
+        let flags = interface.flags();
+
+        flags.contains(Flags::UP)
+            && flags.contains(Flags::RUNNING)
+            && !flags.contains(Flags::LOOPBACK)
+    });
+
+    // Prefer wifi for connection with wireless only devices such as an android phone
+
     // Resolving the wifi interface by name for syncing with mobile.
     // Probably not the best solution, especially if the naming convention changes.
     // Or maybe we enter some future with a different wireless standard 😨
@@ -280,16 +298,34 @@ fn resolve_wifi_interface() -> u32 {
     // Linux commonly uses: wlan and wlp
     const KNOWN_WIFI_PREFIXES: &[&str] = &["wlan", "wlp"];
 
-    getifs::interfaces()
-        .ok()
-        .into_iter()
-        .flat_map(|interfaces| interfaces.into_iter())
-        .find(|interface| {
-            let name = interface.name();
-            KNOWN_WIFI_PREFIXES
-                .iter()
-                .any(|prefix| name.starts_with(prefix))
-        })
+    let wifi_interface = interfaces.iter().find(|interface| {
+        let name = interface.name();
+        KNOWN_WIFI_PREFIXES
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+    });
+
+    if let Some(interface) = wifi_interface {
+        return interface.index();
+    }
+
+    // avoid interfaces that look like a cellular network
+    let wifi_interface = interfaces.iter().find(|interface| {
+        let flags = interface.flags();
+        let looks_like_cellular =
+            flags.contains(Flags::POINTOPOINT) && flags.contains(Flags::NOARP);
+
+        !looks_like_cellular
+    });
+
+    if let Some(interface) = wifi_interface {
+        return interface.index();
+    }
+
+    // fall back to the first available interface
+    interfaces
+        .iter()
+        .next()
         .map(|interface| interface.index())
         .unwrap_or(0)
 }
@@ -362,7 +398,7 @@ fn create_multicast_thread(
     if args.ipv4_only {
         socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
     } else {
-        socket.join_multicast_v6(&MULTICAST_V6, network_details.wifi_interface)?;
+        socket.join_multicast_v6(&MULTICAST_V6, network_details.interface)?;
     }
 
     std::thread::spawn(move || {
@@ -550,7 +586,7 @@ impl EventListener {
                 let addr = if self.network_details.ipv4_only {
                     MULTICAST_V4_ADDR
                 } else {
-                    let interface = self.network_details.wifi_interface;
+                    let interface = self.network_details.interface;
                     let addr = SocketAddrV6::new(MULTICAST_V6, MULTICAST_PORT, 0, interface);
                     SocketAddr::V6(addr)
                 };
