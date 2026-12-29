@@ -82,12 +82,12 @@ deck-editor-regular-card-select = Se ha configurado el Chip Regular
 deck-editor-regular-card-deselect =
     Configuración de Chip
     Regular liberada.
-deck-editor-reached-class-limit = Reached { $class } chip limit ({ $limit }).
+deck-editor-reached-class-limit = Se alcanzó el límite de { $class } chips ({ $limit }).
 deck-editor-reached-tag-limit =
     { $limit ->
-        [0] { $card } can't be used with any { $tag } chip(s).
-        [1] { $card } can't be used with another { $tag } chip.
-       *[other] { $card } can be used with at most { $limit } { $tag } chips.
+        [0] { $card } no se puede usar con chip(s) { $tag }.
+        [1] { $card } no se puede usar con otro chip { $tag }.
+       *[other] { $card } se puede usar con hasta { $limit } chips { $tag }.
     }
 deck-editor-equip-deck-question = ¿Equipar { $name }?
 character-select-scene-title = Navis
