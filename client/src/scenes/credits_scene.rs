@@ -46,6 +46,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
             "Jack",
             "KayThree",
             "kiwami",
+            "Koishi Cafe",
             "Kyqurikan",
             "Lizz",
             "Nova ZXA",
