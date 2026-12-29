@@ -74,6 +74,7 @@ serde_with = { version = "3.21.0", default-features = false, features = [
   "macros"
 ] }
 socket2 = { workspace = true }
+getifs = "0.8.0"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 framework = { git = "https://github.com/Hub-OS/framework", default-features = false, features = [

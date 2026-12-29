@@ -5,7 +5,7 @@ use framework::prelude::async_sleep;
 use futures::StreamExt;
 use packets::address_parsing::ResolveAddrOptions;
 use packets::{
-    ClientPacket, MULTICAST_PORT, MULTICAST_V4, MULTICAST_V4_ADDR, MulticastPacket,
+    ClientPacket, MULTICAST_PORT, MULTICAST_V4, MULTICAST_V4_ADDR, MULTICAST_V6, MulticastPacket,
     MulticastPacketWrapper, NetplayPacket, PacketChannels, Reliability, SERVER_TICK_RATE,
     SERVER_TICK_RATE_F, ServerPacket, SyncDataPacket, deserialize,
 };
@@ -58,6 +58,7 @@ pub struct NetworkDetails {
     per_sec_down: AtomicUsize,
     total_up: AtomicUsize,
     total_down: AtomicUsize,
+    wifi_interface: u32,
     ipv4_only: bool,
 }
 
@@ -97,6 +98,7 @@ impl Network {
 
         let network_details = Arc::new(NetworkDetails {
             ipv4_only: args.ipv4_only,
+            wifi_interface: resolve_wifi_interface(),
             ..Default::default()
         });
 
@@ -269,6 +271,29 @@ impl Network {
     }
 }
 
+fn resolve_wifi_interface() -> u32 {
+    // Resolving the wifi interface by name for syncing with mobile.
+    // Probably not the best solution, especially if the naming convention changes.
+    // Or maybe we enter some future with a different wireless standard 😨
+
+    // Android commonly uses: wlan
+    // Linux commonly uses: wlan and wlp
+    const KNOWN_WIFI_PREFIXES: &[&str] = &["wlan", "wlp"];
+
+    getifs::interfaces()
+        .ok()
+        .into_iter()
+        .flat_map(|interfaces| interfaces.into_iter())
+        .find(|interface| {
+            let name = interface.name();
+            KNOWN_WIFI_PREFIXES
+                .iter()
+                .any(|prefix| name.starts_with(prefix))
+        })
+        .map(|interface| interface.index())
+        .unwrap_or(0)
+}
+
 fn create_socket(args: &Args, port: u16, reuse_address: bool) -> std::io::Result<UdpSocket> {
     let socket = socket2::Socket::new(
         if args.ipv4_only {
@@ -333,7 +358,12 @@ fn create_multicast_thread(
     use std::net::Ipv4Addr;
 
     let socket = create_socket(args, MULTICAST_PORT, true)?;
-    socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
+
+    if args.ipv4_only {
+        socket.join_multicast_v4(&MULTICAST_V4, &Ipv4Addr::UNSPECIFIED)?;
+    } else {
+        socket.join_multicast_v6(&MULTICAST_V6, network_details.wifi_interface)?;
+    }
 
     std::thread::spawn(move || {
         let mut buffer = vec![0; 100000];
@@ -517,7 +547,13 @@ impl EventListener {
                 let bytes = packets::serialize(MulticastPacketWrapper::new(body));
                 self.bytes_up += bytes.len();
 
-                let addr = MULTICAST_V4_ADDR;
+                let addr = if self.network_details.ipv4_only {
+                    MULTICAST_V4_ADDR
+                } else {
+                    let interface = self.network_details.wifi_interface;
+                    let addr = SocketAddrV6::new(MULTICAST_V6, MULTICAST_PORT, 0, interface);
+                    SocketAddr::V6(addr)
+                };
 
                 let _ = self.socket.send_to(&bytes, addr);
             }
