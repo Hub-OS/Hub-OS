@@ -282,9 +282,27 @@ impl ConfigScene {
             )
         };
 
-        vec![
+        let mut list: Vec<Box<dyn UiNode>> = vec![
             create_button("config-change-nickname-label", Event::RequestNicknameChange),
             create_button("config-sync-data-label", Event::SyncData),
+        ];
+
+        let globals = Globals::from_resources(game_io);
+
+        if globals.debug_visible {
+            list.push(Box::new(UiConfigToggle::new(
+                game_io,
+                "config-ipv4-only",
+                config.borrow().ipv4_only,
+                config.clone(),
+                |_, mut config| {
+                    config.ipv4_only = !config.ipv4_only;
+                    config.ipv4_only
+                },
+            )));
+        }
+
+        list.extend::<[Box<dyn UiNode>; _]>([
             Box::new(UiConfigCycle::new(
                 game_io,
                 "config-relay-label",
@@ -339,7 +357,9 @@ impl ConfigScene {
                 },
             )),
             create_button("config-clear-cache-label", Event::ClearCache),
-        ]
+        ]);
+
+        list
     }
 
     fn generate_video_menu(

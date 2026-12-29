@@ -99,6 +99,7 @@ pub struct Config {
     pub force_relay: bool,
     pub package_repo: String,
     pub package_update_check_on_launch: bool,
+    pub ipv4_only: bool,
 }
 
 impl Config {
@@ -149,6 +150,7 @@ impl Config {
             force_relay: false,
             package_repo: String::from(DEFAULT_PACKAGE_REPO),
             package_update_check_on_launch: true,
+            ipv4_only: false,
         }
     }
 
@@ -587,6 +589,8 @@ impl From<&str> for Config {
 
             config.package_update_check_on_launch =
                 parse_or(properties.get("PackageUpdateCheckOnLaunch"), true);
+
+            config.ipv4_only = parse_or(properties.get("IPv4Only"), false);
         }
 
         config
@@ -735,6 +739,7 @@ impl std::fmt::Display for Config {
             "PackageUpdateCheckOnLaunch = {}",
             self.package_update_check_on_launch
         )?;
+        writeln!(f, "IPv4Only = {}", self.ipv4_only)?;
 
         Ok(())
     }

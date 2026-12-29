@@ -1,3 +1,4 @@
+use super::restrictions::Restrictions;
 use crate::args::Args;
 use crate::battle::BattleMeta;
 use crate::lua_api::BattleLuaApi;
@@ -15,8 +16,6 @@ use packets::address_parsing::uri_encode;
 use packets::structures::FileHash;
 use std::collections::HashSet;
 use std::sync::Arc;
-
-use super::restrictions::Restrictions;
 
 pub struct Globals {
     pub string_interner: StringInterner,
@@ -81,7 +80,7 @@ pub struct Globals {
 impl Globals {
     pub fn new(
         game_io: &mut GameIO,
-        args: Args,
+        mut args: Args,
         assets: LocalAssetManager,
         global_save: GlobalSave,
         resource_packages: PackageManager<ResourcePackage>,
@@ -121,6 +120,11 @@ impl Globals {
         game_io.set_post_process_enabled::<PostProcessColorBlindness>(enable_color_blindness);
 
         let translations = Translations::new(&config);
+        args.ipv4_only |= config.ipv4_only;
+
+        if args.ipv4_only {
+            log::warn!("IPv4 Only is enabled, you may have issues connecting to other players")
+        }
 
         Self {
             string_interner,
