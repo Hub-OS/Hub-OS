@@ -313,7 +313,7 @@ fn resolve_network_interface() -> u32 {
     let wifi_interface = interfaces.iter().find(|interface| {
         let flags = interface.flags();
         let looks_like_cellular =
-            flags.contains(Flags::POINTOPOINT) && flags.contains(Flags::NOARP);
+            flags.contains(Flags::POINTOPOINT) || flags.contains(Flags::NOARP);
 
         !looks_like_cellular
     });
