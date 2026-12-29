@@ -324,8 +324,7 @@ fn resolve_network_interface() -> u32 {
 
     // fall back to the first available interface
     interfaces
-        .iter()
-        .next()
+        .first()
         .map(|interface| interface.index())
         .unwrap_or(0)
 }
