@@ -20,6 +20,21 @@ impl UiButton<'_, Text> {
                 .with_shadow_color(TEXT_DARK_SHADOW_COLOR),
         )
     }
+
+    pub fn new_translated_with_args(
+        game_io: &GameIO,
+        font: FontName,
+        text_key: &str,
+        args: TranslationArgs,
+    ) -> Self {
+        let globals = Globals::from_resources(game_io);
+
+        Self::new(
+            Text::new(game_io, font)
+                .with_string(globals.translate_with_args(text_key, args))
+                .with_shadow_color(TEXT_DARK_SHADOW_COLOR),
+        )
+    }
 }
 
 impl<'a, T> UiButton<'a, T> {

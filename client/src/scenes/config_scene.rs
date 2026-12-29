@@ -971,8 +971,24 @@ impl ConfigScene {
                     ResourcePaths::game_folder().to_string() + "third_party_licenses.html",
                 ),
             ),
-            #[cfg(debug_assertions)]
-            create_button("View Fonts", Event::ViewFonts),
+            Box::new(
+                UiButton::new_translated_with_args(
+                    game_io,
+                    FontName::Thick,
+                    "config-version-label",
+                    vec![("version", env!("CARGO_PKG_VERSION").into())],
+                )
+                .on_activate({
+                    let url = "https://github.com/Hub-OS/Hub-OS/releases";
+                    let event_sender = event_sender.clone();
+
+                    move || {
+                        let event = Event::OpenLink(url.to_string());
+                        let _ = event_sender.send(event);
+                    }
+                }),
+            ),
+            create_button("config-view-fonts-label", Event::ViewFonts),
         ]
     }
 }
