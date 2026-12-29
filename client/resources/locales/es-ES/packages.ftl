@@ -38,7 +38,7 @@ package-info-delete-success = Paquete borrado.
 package-info-delete-while-connected-error = El paquete no se puede borrar conectado a un servidor.
 package-ai-generated-content-disclosure =
     ---
-    AI Generated Content Disclosure
+    Divulgación de Contenido Generado por IA
     
-    This mod contains AI generated code.
+    Este mod contiene código generado por IA.
     ---
