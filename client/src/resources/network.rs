@@ -96,9 +96,12 @@ impl Network {
     pub fn new(args: &Args) -> Self {
         let (sender, receiver) = flume::unbounded();
 
+        let interface_index = resolve_network_interface();
+        log::trace!("Selected Multicast Interface: {interface_index}");
+
         let network_details = Arc::new(NetworkDetails {
             ipv4_only: args.ipv4_only,
-            interface: resolve_network_interface(),
+            interface: interface_index,
             ..Default::default()
         });
 
@@ -271,10 +274,38 @@ impl Network {
     }
 }
 
+fn log_interfaces(interfaces: &[getifs::Interface]) {
+    if interfaces.is_empty() {
+        log::trace!("No Network Interfaces");
+        return;
+    }
+
+    let mut interface_list_string = String::new();
+
+    for interface in interfaces {
+        use std::fmt::Write;
+
+        let index = interface.index();
+        let name = interface.name();
+        let flags = interface.flags();
+        let _ = write!(
+            &mut interface_list_string,
+            "\n    {index} - {name} - {flags:?}"
+        );
+    }
+
+    log::trace!("Network Interfaces:{interface_list_string}");
+}
+
 fn resolve_network_interface() -> u32 {
-    let Ok(mut interfaces) = getifs::interfaces() else {
-        // default to any
-        return 0;
+    let mut interfaces = match getifs::interfaces() {
+        Ok(interfaces) => interfaces,
+        Err(err) => {
+            log::trace!("Failed to list network interfaces: {err:?}");
+
+            // default to any
+            return 0;
+        }
     };
 
     use getifs::Flags;
@@ -287,6 +318,15 @@ fn resolve_network_interface() -> u32 {
             && flags.contains(Flags::RUNNING)
             && !flags.contains(Flags::LOOPBACK)
     });
+
+    if interfaces.is_empty() {
+        log::trace!("No network interfaces");
+
+        // default to any
+        return 0;
+    }
+
+    log_interfaces(&interfaces);
 
     // Prefer wifi for connection with wireless only devices such as an android phone
 
