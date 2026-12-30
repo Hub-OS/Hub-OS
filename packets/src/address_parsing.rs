@@ -39,9 +39,15 @@ pub async fn resolve_socket_addr(
     } else if host.starts_with('[') && host.ends_with(']') {
         // strip brackets
         let inner = &host[1..host.len() - 1];
-        let ip: Ipv6Addr = inner.parse().ok()?;
 
-        SocketAddr::V6(SocketAddrV6::new(ip, port, 0, 0))
+        let (ip_str, interface) = match inner.split_once('%') {
+            Some((left, right)) => (left, right.parse().ok()?),
+            None => (inner, 0),
+        };
+
+        let ip: Ipv6Addr = ip_str.parse().ok()?;
+
+        SocketAddr::V6(SocketAddrV6::new(ip, port, 0, interface))
     } else {
         let socket_addrs = smol::net::resolve((host, port)).await.ok()?;
 
