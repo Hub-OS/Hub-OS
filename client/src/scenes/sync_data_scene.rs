@@ -351,6 +351,8 @@ impl SyncDataScene {
                     }
                 }
                 MulticastPacket::RequestSync { uuid } => {
+                    log::debug!("Received Sync Request from {addr:?}");
+
                     if uuid != MulticastPacket::local_uuid() {
                         // not for us
                         continue;
@@ -686,6 +688,8 @@ impl SyncDataScene {
         while let Ok(event) = self.event_receiver.try_recv() {
             match event {
                 Event::RequestSyncWith { address, uuid } => {
+                    log::debug!("Requesting Sync with {address:?}");
+
                     self.requesting_connection_with = Some((address, uuid));
                     self.accepted_sync = true;
                     self.start_connection(game_io, address);
