@@ -137,7 +137,7 @@ jobs:
           files: hub-os-windows.zip
 
   mac-os:
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - uses: actions/checkout@v2
