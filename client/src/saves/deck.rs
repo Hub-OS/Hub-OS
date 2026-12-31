@@ -1,10 +1,9 @@
-use crate::Restrictions;
 use crate::bindable::CardClass;
 use crate::packages::PackageNamespace;
 use crate::resources::{DeckRestrictions, Globals};
 use crate::saves::{Card, DeckTagKey};
 use framework::prelude::GameIO;
-use packets::structures::{PackageCategory, PackageId, Uuid};
+use packets::structures::{PackageId, Uuid};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use unicode_segmentation::UnicodeSegmentation;
@@ -149,38 +148,6 @@ impl Deck {
             // Swap the cards.
             self.cards.swap(i, swap_index);
         }
-    }
-
-    pub fn resolve_relevant_recipes(
-        &self,
-        game_io: &GameIO,
-        restrictions: &Restrictions,
-        ns: PackageNamespace,
-    ) -> Vec<PackageId> {
-        let globals = Globals::from_resources(game_io);
-        let mut results = Vec::new();
-
-        for card in &self.cards {
-            let Some(package) = globals.card_packages.package(ns, &card.package_id) else {
-                continue;
-            };
-
-            for id in globals.card_recipes.related_output(ns, package) {
-                if results.contains(&id) {
-                    continue;
-                }
-
-                let triplet = (PackageCategory::Card, ns, id.clone());
-
-                if !restrictions.validate_package_tree(game_io, triplet) {
-                    continue;
-                }
-
-                results.push(id);
-            }
-        }
-
-        results
     }
 
     pub fn export_string(&self, game_io: &GameIO) -> String {
